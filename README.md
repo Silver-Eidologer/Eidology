@@ -2,7 +2,7 @@
 
 Per-note version control for [Obsidian](https://obsidian.md).
 
-Eidology is my continuation of [Version Control](https://github.com/Yuichi-Aragi/Version-Control) by Yuichi-Aragi (MIT), which its author archived in May 2026. The per-note model, the sidebar and the diff tooling come from that project. The storage, recovery and settings layers were developed here under their own plugin id, `eidology`. Data written by the original plugin is not read by Eidology. VC was largely adapted to my needs and views, and so it bears different names and IDs.
+Eidology is my continuation of [Version Control](https://github.com/Yuichi-Aragi/Version-Control) by [Yuichi-Aragi](https://github.com/Yuichi-Aragi) (MIT), which its author archived in May 2026. The per-note model, the sidebar and the diff tooling come from that project. The storage, recovery and settings layers were developed here under their own plugin id, `eidology`. Data written by the original plugin is not read by Eidology. VC was largely adapted to my needs and views, and so it bears different names and IDs.
 
 For a comprehensive list of its original features, visit [Version Control's own README](https://github.com/Yuichi-Aragi/Version-Control/blob/main/README.md).
 
