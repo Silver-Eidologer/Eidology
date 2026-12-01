@@ -1,4 +1,4 @@
-import { moment } from "obsidian";
+import { moment } from '@/utils/moment';
 
 /**
  * Formats a file size in bytes into a human-readable string.
@@ -52,7 +52,7 @@ export function formatTimestamp(timestamp: string, useRelative: boolean): { text
     }
     
     // Create moment with strict validation
-    const m = (moment as any)(timestamp, moment.ISO_8601, true);
+    const m = moment(timestamp, moment.ISO_8601, true);
     if (!m.isValid()) {
         return { text: 'Invalid date', tooltip: 'Invalid date format' };
     }

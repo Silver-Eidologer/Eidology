@@ -35,7 +35,7 @@ const selectExportFolder = (
         dispatch(appSlice.actions.closePanel());
 
         if (shouldAbort(services, getState, { noteId, status: AppStatus.READY })) {
-            uiService.showNotice("VC: Export cancelled because the note context changed during folder selection.");
+            uiService.showNotice("Eidology: Export cancelled because the note context changed during folder selection.");
             return;
         }
         
@@ -66,7 +66,7 @@ export const requestExportAllVersions = (): AppThunk => (dispatch, getState, ser
     }
 
     if (state.status !== AppStatus.READY || !state.noteId) {
-        uiService.showNotice("VC: Cannot export because the note is not ready or is not under version control.", 3000);
+        uiService.showNotice("Eidology: Cannot export because the note is not ready or is not under version control.", 3000);
         return;
     }
     const noteId = state.noteId;
@@ -113,7 +113,7 @@ export const exportAllVersions = (noteId: string, format: ExportFormat): AppThun
     const exportManager = services.exportManager;
 
     if (initialState.status !== AppStatus.READY || initialState.noteId !== noteId) {
-        uiService.showNotice("VC: Export cancelled because the view context changed.", 3000);
+        uiService.showNotice("Eidology: Export cancelled because the view context changed.", 3000);
         return;
     }
     dispatch(appSlice.actions.setProcessing(true));
@@ -132,7 +132,7 @@ export const exportAllVersions = (noteId: string, format: ExportFormat): AppThun
         
         // Race Check: Verify context after async data fetch
         if (shouldAbort(services, getState, { noteId })) {
-            uiService.showNotice("VC: Export cancelled because the note context changed.");
+            uiService.showNotice("Eidology: Export cancelled because the note context changed.");
             return;
         }
 
@@ -180,7 +180,7 @@ export const requestExportSingleVersion = (version: VersionHistoryEntry): AppThu
     }
 
     if (state.status !== AppStatus.READY || state.noteId !== version.noteId) {
-        uiService.showNotice("VC: Cannot export version because the view context is not ready or has changed.", 3000);
+        uiService.showNotice("Eidology: Cannot export version because the view context is not ready or has changed.", 3000);
         return;
     }
 
@@ -225,7 +225,7 @@ export const exportSingleVersion = (versionEntry: VersionHistoryEntry, format: E
     const exportManager = services.exportManager;
 
     if (initialState.status !== AppStatus.READY || initialState.noteId !== versionEntry.noteId) {
-        uiService.showNotice("VC: Export cancelled because the view context changed.", 3000);
+        uiService.showNotice("Eidology: Export cancelled because the view context changed.", 3000);
         return;
     }
     dispatch(appSlice.actions.setProcessing(true));

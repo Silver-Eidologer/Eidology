@@ -1,6 +1,6 @@
 import type { AppThunk, Services } from '@/state';
 import { appSlice, AppStatus } from '@/state';
-import type { HistorySettings } from '@/types';
+import type { HistorySettings, ViewMode } from '@/types';
 import { shouldAbort } from '@/state/utils/guards';
 import { loadEffectiveSettingsForNote } from '@/state/thunks/core.thunks';
 import { validateHistorySettingsUpdate } from '@/state/thunks/settings/validation';
@@ -187,5 +187,49 @@ export const updateSettings = (settingsUpdate: Partial<HistorySettings>): AppThu
         if (!shouldAbort(services, getState, { noteId: noteId || null })) {
             dispatch(loadEffectiveSettingsForNote(noteId));
         }
+    }
+};
+
+/**
+ * Updates the global defaults of one history mode, independently of the note currently open
+ * and of the active view mode. Used by the plugin settings tab, which shows the defaults of
+ * both modes at the same time.
+ *
+ * @param mode - History mode whose global defaults are updated
+ * @param settingsUpdate - Partial history settings to update
+ * @returns Async thunk
+ */
+export const updateGlobalDefaults = (mode: ViewMode, settingsUpdate: Partial<HistorySettings>): AppThunk => async (dispatch, getState, services: Services) => {
+    if (shouldAbort(services, getState)) return;
+    const state = getState().app;
+    const uiService = services.uiService;
+    const plugin = services.plugin;
+
+    if (state.isRenaming) {
+        uiService.showNotice("Cannot change settings while database is being renamed.");
+        return;
+    }
+
+    const validationResult = validateHistorySettingsUpdate(settingsUpdate);
+    if (!validationResult.success) {
+        console.error("VC: Invalid settings update.", validationResult.error);
+        uiService.showNotice("Failed to save settings: Invalid data.", 5000);
+        return;
+    }
+
+    if (state.file && (settingsUpdate.hasOwnProperty('autoSaveOnSaveInterval') || settingsUpdate.hasOwnProperty('autoSaveOnSave'))) {
+        const debouncerInfo = plugin.autoSaveDebouncers.get(state.file.path);
+        debouncerInfo?.debouncer.cancel();
+        plugin.autoSaveDebouncers.delete(state.file.path);
+    }
+
+    if (mode === 'versions') {
+        dispatch(updateGlobalSettings({
+            versionHistorySettings: mergeVersionHistorySettings(plugin.settings.versionHistorySettings, settingsUpdate)
+        }));
+    } else {
+        dispatch(updateGlobalSettings({
+            editHistorySettings: mergeEditHistorySettings(plugin.settings.editHistorySettings, settingsUpdate)
+        }));
     }
 };

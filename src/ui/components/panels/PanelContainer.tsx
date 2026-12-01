@@ -4,7 +4,6 @@ import { PreviewPanel } from './PreviewPanel';
 import { DiffPanel } from './DiffPanel';
 import { ConfirmationPanel } from './ConfirmationPanel';
 import { ActionPanel } from './ActionPanel';
-import { ChangelogPanel } from './ChangelogPanel';
 import { TimelinePanel } from './TimelinePanel';
 import { DashboardPanel } from './DashboardPanel';
 import type { PanelState } from '@/state';
@@ -21,8 +20,6 @@ const renderPanelComponent = (p: NonNullable<PanelState>): React.ReactNode => {
             return <ConfirmationPanel panelState={p} />;
         case 'action':
             return <ActionPanel panelState={p} />;
-        case 'changelog':
-            return <ChangelogPanel panelState={p} />;
         case 'timeline':
             return <TimelinePanel panelState={p} />;
         case 'dashboard':

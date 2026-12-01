@@ -111,7 +111,11 @@ export class InternalTimelineDB extends Dexie {
 
                 // 6. Recovery Actions
                 if (error.name === 'DatabaseClosedError' || error.name === 'UnknownError' || error.name === 'InvalidStateError') {
-                    try { this.close(); } catch (e) { /* ignore */ }
+                    try {
+                        this.close();
+                    } catch (closeError) {
+                        console.warn('Eidology: Failed to close the database connection during recovery.', closeError);
+                    }
                 }
 
                 // 7. Exponential Backoff with Jitter

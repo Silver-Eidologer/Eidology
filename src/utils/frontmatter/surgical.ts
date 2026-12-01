@@ -53,6 +53,13 @@ export function getExistingKeys(yamlContent: string): Set<string> {
       keys.add(doubleQuotedMatch[1]);
       continue;
     }
+
+    // Match plain keys outside the ASCII identifier set (spaces, accented letters, digits first).
+    // The colon must be followed by whitespace or the end of the line, as YAML requires.
+    const plainMatch = line.match(/^([^\s'"#\-?[\]{},&*!|>%@`][^:]*?)\s*:(?:\s|$)/);
+    if (plainMatch && plainMatch[1]) {
+      keys.add(plainMatch[1]);
+    }
   }
   
   return keys;
@@ -163,7 +170,7 @@ export function surgicallyInsertKeys(
     }
 
     const serializedValue = serializeSimpleValue(value as FrontmatterValue, options);
-    newLines.push(`${key}: ${serializedValue}`);
+    newLines.push(`${needsQuoting(key) ? JSON.stringify(key) : key}: ${serializedValue}`);
     added.push(key);
   }
 
@@ -173,9 +180,9 @@ export function surgicallyInsertKeys(
 
   let result = yamlContent;
 
-  // Ensure content ends with a newline before appending
-  result = result.trimEnd();
-  if (result.length > 0) {
+  // Ensure content ends with a newline before appending. Trailing blank lines are kept:
+  // they are part of the value of a last block scalar written with keep chomping (`|+`).
+  if (result.length > 0 && !result.endsWith('\n')) {
     result += '\n';
   }
 
@@ -417,15 +424,12 @@ export function surgicallyDeleteKeys(
   // Filter out the lines to remove
   const newLines = lines.filter((_, index) => !linesToRemove.has(index));
   
-  // Reconstruct content
+  // Reconstruct content. Remaining lines are kept exactly as they were: collapsing blank
+  // lines would change the value of block scalars that contain them.
   let content = newLines.join('\n');
-  
-  // Clean up multiple consecutive empty lines (but preserve single empty lines)
-  content = content.replace(/\n{3,}/g, '\n\n');
-  
-  // Ensure proper ending
-  content = content.trimEnd();
-  if (content.length > 0) {
+  if (content.trim().length === 0) {
+    content = '';
+  } else if (!content.endsWith('\n')) {
     content += '\n';
   }
   

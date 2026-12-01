@@ -1,6 +1,5 @@
 import { memo, useCallback } from 'react';
-import { useAppDispatch, useAppSelector } from '@/ui/hooks';
-import { thunks } from '@/state';
+import { useHistorySetting, useSettingsViewMode, useUpdateHistorySettings } from '@/ui/components/settings/SettingsScope';
 import type { HistorySettings, ViewMode } from '@/types';
 import { SettingComponent } from '@/ui/components';
 
@@ -11,15 +10,13 @@ const resolveText = (text: TextResolver, mode: ViewMode) =>
 
 export const createToggleSetting = (name: TextResolver, desc: TextResolver, settingKey: keyof HistorySettings) => 
     memo(({ disabled }: { disabled: boolean }) => {
-        const dispatch = useAppDispatch();
-        const { isEnabled, viewMode } = useAppSelector(state => ({
-            isEnabled: !!state.app.effectiveSettings[settingKey],
-            viewMode: state.app.viewMode
-        }));
+        const updateSettings = useUpdateHistorySettings();
+        const viewMode = useSettingsViewMode();
+        const isEnabled = !!useHistorySetting(settingKey);
         
         const handleToggle = useCallback((val: boolean) => {
-            dispatch(thunks.updateSettings({ [settingKey]: val } as Partial<HistorySettings>));
-        }, [dispatch, settingKey]);
+            updateSettings({ [settingKey]: val } as Partial<HistorySettings>);
+        }, [updateSettings, settingKey]);
         
         const resolvedName = resolveText(name, viewMode);
         const resolvedDesc = resolveText(desc, viewMode);

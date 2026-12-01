@@ -1,12 +1,11 @@
 import { Plugin, WorkspaceLeaf } from 'obsidian';
 import type { Debouncer } from 'obsidian';
-import type { AppStore, AppState } from '@/state';
-import { AppStatus, thunks } from '@/state';
+import type { AppStore } from '@/state';
 import type { CleanupManager, BackgroundTaskManager } from '@/core';
 import type { VersionControlSettings } from '@/types';
 import { SettingsInitializer } from '@/main/initialization';
 import { PluginLoader, PluginUnloader } from '@/main/lifecycle';
-import type { DebouncerInfo, QueuedChangelogRequest } from '@/main/types';
+import type { DebouncerInfo } from '@/main/types';
 import type { Services } from '@/services-registry';
 
 /**
@@ -27,9 +26,6 @@ export default class VersionControlPlugin extends Plugin {
     private _unloadPromise: Promise<void> | null = null;
     
     public settings!: VersionControlSettings;
-
-    /** Holds a request to show the changelog panel if the UI is not ready. */
-    public queuedChangelogRequest: QueuedChangelogRequest | null = null;
 
     // Getter for isUnloading with type safety
     public get isUnloading(): boolean {
@@ -100,41 +96,6 @@ export default class VersionControlPlugin extends Plugin {
     }
 
     /**
-     * Handles store state changes, particularly for queued changelog requests.
-     */
-    public handleStoreChange(): void {
-        // Immediate guard against running logic during unload
-        if (this.isUnloading) return;
-        
-        if (!this.queuedChangelogRequest) {
-            return;
-        }
-
-        try {
-            const currentState = this.store.getState();
-
-            const isChangelogReady = (state: AppState): boolean => {
-                if (!state) return false;
-                const isViewStable = state.status === AppStatus.INITIALIZING || state.status === AppStatus.READY || state.status === AppStatus.PLACEHOLDER || state.status === AppStatus.LOADING;
-                const isPanelAvailable = !state.panel || state.panel.type === 'changelog';
-                return isViewStable && isPanelAvailable;
-            };
-
-            if (isChangelogReady(currentState.app)) {
-                // Use a timeout to avoid dispatching during a dispatch cycle.
-                // We use window.setTimeout to ensure it's a standard macrotask.
-                window.setTimeout(() => {
-                    if (this.isUnloading) return;
-                    // processQueuedChangelogRequest will clear the queue, so this only runs once per queued item.
-                    this.store.dispatch(thunks.processQueuedChangelogRequest());
-                }, 0);
-            }
-        } catch (error) {
-            console.error("Version Control: Error handling store change", error);
-        }
-    }
-
-    /**
      * Cancels all debounced operations.
      */
     public cancelDebouncedOperations(): void {
@@ -145,7 +106,9 @@ export default class VersionControlPlugin extends Plugin {
                 this.autoSaveDebouncers.forEach(info => {
                     try {
                         info.debouncer?.cancel();
-                    } catch (e) { /* Ignore individual cancellation failures */ }
+                    } catch (e) {
+                        console.warn('Eidology: Failed to cancel an auto-save debouncer.', e);
+                    }
                 });
                 this.autoSaveDebouncers.clear();
             }

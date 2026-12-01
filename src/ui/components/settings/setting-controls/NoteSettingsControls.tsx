@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { useAppSelector } from '@/ui/hooks';
+import { useSettingsViewMode } from '@/ui/components/settings/SettingsScope';
 import { AutoCleanupSettings } from './AutoCleanupSettings';
 import { AutoSaveSettings } from './AutoSaveSettings';
 import { MaxVersionsSetting } from './MaxVersionsSetting';
@@ -10,7 +10,7 @@ import { DiskPersistenceSettings } from './DiskPersistenceSettings';
 
 
 export const NoteSettingsControls: React.FC<{ disabled: boolean }> = memo(({ disabled }) => {
-    const viewMode = useAppSelector(state => state.app.viewMode);
+    const viewMode = useSettingsViewMode();
 
     return (
         <>

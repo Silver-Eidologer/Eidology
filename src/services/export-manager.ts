@@ -69,7 +69,7 @@ export class ExportManager {
      */
     private validateFormat(format: unknown): asserts format is 'md' | 'json' | 'ndjson' | 'txt' | 'zip' | 'gzip' {
         const validFormats = ['md', 'json', 'ndjson', 'txt', 'zip', 'gzip'] as const;
-        if (typeof format !== 'string' || !validFormats.includes(format as any)) {
+        if (typeof format !== 'string' || !(validFormats as readonly string[]).includes(format)) {
             throw new Error(`Invalid format: must be one of ${validFormats.join(', ')}, received ${format}`);
         }
     }

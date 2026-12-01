@@ -2,6 +2,7 @@
 
 import { transfer } from 'comlink';
 import { WorkerError } from '@/workers/timeline/types';
+import { toExactArrayBuffer } from '@/utils/buffer';
 
 /**
  * Data Transformation Utilities
@@ -84,7 +85,7 @@ export function serializeAndTransfer<T>(data: T): ArrayBuffer {
     try {
         const json = JSON.stringify(data);
         const uint8Array = encoder.encode(json);
-        const buffer = uint8Array.buffer;
+        const buffer = toExactArrayBuffer(uint8Array);
         return transfer(buffer, [buffer]);
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS } from '@/constants';
 import type { VersionControlSettings, NoteEntry } from '@/types';
 import { CentralManifestSchema, VersionControlSettingsSchema } from '@/schemas';
 import type VersionControlPlugin from '@/main/VersionControlPlugin';
+import { startupMark } from '@/utils/startup-timing';
 
 /**
  * Handles settings initialization, migration, and persistence.
@@ -17,6 +18,7 @@ export class SettingsInitializer {
     async loadSettings(): Promise<void> {
         try {
             const loadedData: any = await this.plugin.loadData() || {};
+            startupMark('settings: data.json read');
             let settingsData: Partial<VersionControlSettings>;
 
             // --- Migration Logic: Flat to Nested Structure ---
@@ -40,8 +42,12 @@ export class SettingsInitializer {
                     console.log("Version Control: Migrating settings from old central manifest format.");
                     settingsData = { centralManifest: manifestParseResult.output };
                 } else {
-                    console.warn("Version Control: Unknown or invalid settings format detected, using defaults. Validation errors:", settingsParseResult.issues);
-                    settingsData = {};
+                    // The stored file is kept as a backup before it is overwritten, and the
+                    // central manifest is kept when it is valid on its own: it links notes to their history.
+                    console.warn("Eidology: Unknown or invalid settings format detected, using defaults. Validation errors:", settingsParseResult.issues);
+                    await this.backupStoredData('validation failed');
+                    const manifestOnly = v.safeParse(CentralManifestSchema, loadedData.centralManifest);
+                    settingsData = manifestOnly.success ? { centralManifest: manifestOnly.output } : {};
                 }
             }
 
@@ -64,11 +70,31 @@ export class SettingsInitializer {
             };
 
             this.plugin.settings = v.parse(VersionControlSettingsSchema, mergedSettings);
+            startupMark('settings: merged and validated');
             await this.saveSettings();
+            startupMark('settings: data.json written');
         } catch (error) {
-            console.error("Version Control: Failed to load and validate settings", error);
+            console.error("Eidology: Failed to load and validate settings", error);
+            await this.backupStoredData('loading failed');
             this.plugin.settings = { ...DEFAULT_SETTINGS };
             await this.saveSettings();
+        }
+    }
+
+    /**
+     * Copies the stored settings file to `data.json.corrupt.<timestamp>` next to it, so that
+     * replacing the settings with defaults does not destroy the original. Does nothing if no file exists.
+     */
+    private async backupStoredData(reason: string): Promise<void> {
+        const adapter = this.plugin.app.vault.adapter;
+        const dataPath = `${this.plugin.manifest.dir ?? ''}/data.json`;
+        const backupPath = `${dataPath}.corrupt.${Date.now()}`;
+        try {
+            if (!(await adapter.exists(dataPath))) return;
+            await adapter.copy(dataPath, backupPath);
+            new Notice(`Eidology: the stored settings could not be used (${reason}). A copy was saved as "${backupPath}".`, 15000);
+        } catch (error) {
+            console.warn('Eidology: Could not back up the stored settings.', error);
         }
     }
 

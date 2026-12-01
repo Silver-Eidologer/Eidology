@@ -14,7 +14,6 @@
  * - **executeWithRetry**: retry utilities (retry logic)
  * - **pathFilter**: Path filtering for include/exclude patterns
  * - **textStats**: Text statistics calculation (word count, character count)
- * - **versions**: Version comparison and sorting utilities
  * - **frontmatter**: Frontmatter manipulation utilities
  *
  * ## Usage
@@ -43,7 +42,6 @@ export * as lruCache from './LruCache';
 export * as executeWithRetry from './retry';
 export * as pathFilter from './path-filter/index';
 export * as textStats from './text-stats/index';
-export * as versions from './versions';
 export * as frontmatter from './frontmatter';
 
 // ============================================================================

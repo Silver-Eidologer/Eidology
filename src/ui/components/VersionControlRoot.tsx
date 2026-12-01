@@ -76,7 +76,7 @@ export const VersionControlRoot: FC = () => {
     const handleSaveClick = useCallback(() => {
         if (status !== AppStatus.READY || isProcessing || isRenaming || isInitializingSettings) return;
         if (viewMode === 'versions') {
-            dispatch(thunks.saveNewVersion({}));
+            dispatch(thunks.saveNewVersionWithPrompt());
         } else {
             dispatch(thunks.saveNewEdit());
         }
@@ -114,7 +114,7 @@ export const VersionControlRoot: FC = () => {
     const renderContent = () => {
         switch (status) {
             case AppStatus.INITIALIZING:
-                return <Placeholder title="Initializing version control..." iconName="sync" />;
+                return <Placeholder title="Initializing Eidology..." iconName="sync" />;
             case AppStatus.PLACEHOLDER:
                 return <Placeholder />;
             case AppStatus.ERROR:

@@ -164,7 +164,11 @@ class EditHistoryDB extends Dexie {
                 // 6. Recovery Actions
                 if (this.isConnectionError(error)) {
                     // Force close to reset connection state before next attempt
-                    try { this.close(); } catch (e) { /* ignore */ }
+                    try {
+                        this.close();
+                    } catch (closeError) {
+                        console.warn('Eidology: Failed to close the database connection during recovery.', closeError);
+                    }
                 }
 
                 // 7. Exponential Backoff with Jitter
@@ -217,7 +221,7 @@ class EditHistoryDB extends Dexie {
                     
                     await this.edits.toCollection().modify((edit) => {
                         if (edit.content && edit.content.byteLength === 0) {
-                            (edit as any).content = undefined;
+                            Object.assign(edit, { content: undefined });
                         }
                     });
 

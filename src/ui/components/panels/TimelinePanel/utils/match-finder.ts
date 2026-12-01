@@ -1,4 +1,4 @@
-import { moment } from 'obsidian';
+import { moment } from '@/utils/moment';
 import type { TimelineEvent } from '@/state';
 import type { TimelineMatch } from '@/ui/components/panels/TimelinePanel/types';
 import { processLineChanges } from '@/ui/components/shared/diff';
@@ -21,7 +21,7 @@ export const findMatches = (
             event.toVersionName,
             `V${event.toVersionNumber}`,
             event.toVersionDescription,
-            (moment as any)(event.timestamp).format('MMM D, YYYY h:mm A'),
+            moment(event.timestamp).format('MMM D, YYYY h:mm A'),
             String(event.stats.additions),
             String(event.stats.deletions)
         ];

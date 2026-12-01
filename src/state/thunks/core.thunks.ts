@@ -97,6 +97,12 @@ export const autoRegisterNote = createAsyncThunk<
             if (shouldAbort(services, getState, { filePath: file.path })) return rejectWithValue('Context changed');
 
             if (result && result.status === 'saved' && result.newNoteId) {
+                // The note also gets its first edit when edit history tracks this path.
+                const editSettings = getState().app.settings.editHistorySettings;
+                if (editSettings.autoRegisterNotes && isPathAllowed(file.path, { pathFilters: editSettings.pathFilters })) {
+                    await dispatch(saveNewEdit({ isAuto: true, allowInit: true }));
+                }
+
                 uiService.showNotice(`"${file.basename}" is now under version control.`);
                 // Invalidate tags to force reload of history and branches
                 dispatch(historyApi.util.invalidateTags([
@@ -201,10 +207,6 @@ export const initializeView = createAsyncThunk<
                 }
             }
             
-            if (activeNoteInfo.file && noteManager.isPendingDeviation(activeNoteInfo.file.path)) {
-                return rejectWithValue('Pending deviation creation');
-            }
-            
             if (shouldAbort(services, getState, { contextVersion })) return rejectWithValue('Context changed');
 
             if (activeNoteInfo.file && activeNoteInfo.noteId) {
@@ -256,7 +258,7 @@ export const initializeView = createAsyncThunk<
             console.error("Version Control: CRITICAL: Failed to initialize view.", error);
             const appError: AppError = {
                 title: "Initialization failed",
-                message: "Could not initialize the version control view.",
+                message: "Could not initialize the Eidology view.",
                 details: error instanceof Error ? error.message : String(error),
             };
             
@@ -285,12 +287,12 @@ export const reconcileNoteId = createAsyncThunk<
         try {
             const success = await noteManager.writeNoteIdToFrontmatter(file, noteId);
             if (success) {
-                uiService.showNotice(`Version control: Restored missing vc-id for "${file.basename}".`, 3000);
+                uiService.showNotice(`Eidology: Restored missing eido-id for "${file.basename}".`, 3000);
             }
             return;
         } catch (error) {
-            console.error(`Version Control: Error during vc-id reconciliation for "${file.path}".`, error);
-            uiService.showNotice(`VC: Failed to restore vc-id for "${file.basename}". Check the console for details.`, 5000);
+            console.error(`Version Control: Error during eido-id reconciliation for "${file.path}".`, error);
+            uiService.showNotice(`Eidology: Failed to restore eido-id for "${file.basename}". Check the console for details.`, 5000);
             return;
         }
     }

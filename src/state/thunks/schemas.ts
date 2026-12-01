@@ -12,6 +12,8 @@ export const SaveVersionOptionsSchema = v.object({
     name: v.optional(v.string()),
     force: v.optional(v.boolean()),
     isAuto: v.optional(v.boolean()),
+    detailsPrompted: v.optional(v.boolean()),
+    filePath: v.optional(v.string()),
     settings: v.optional(VersionControlSettingsSchema),
 });
 

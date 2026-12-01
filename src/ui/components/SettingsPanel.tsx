@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { type FC, memo, useState, useEffect, type SyntheticEvent } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { useAppDispatch, useAppSelector, useObsidianComponent } from '@/ui/hooks';
+import { useAppDispatch, useAppSelector } from '@/ui/hooks';
 import { GlobalSettings } from './settings/GlobalSettings';
 import { NoteSpecificSettings } from './settings/NoteSpecificSettings';
 import { Icon } from '@/ui/components';
@@ -22,32 +22,15 @@ const SettingsPanelComponent: FC = () => {
     const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
     const [isAdvancedMode, setIsAdvancedMode] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [isOnline, setIsOnline] = useState(navigator.onLine);
-
-    // Manage Obsidian Component lifecycle for window events
-    const component = useObsidianComponent();
 
     const {
         handleRefresh,
         handleExport,
         handleDeleteAll,
-        handleViewChangelog,
-        handleReportIssue,
         hasItems,
         deleteLabel,
         noteId
     } = useNoteActions();
-
-    useEffect(() => {
-        const handleOnline = () => setIsOnline(true);
-        const handleOffline = () => setIsOnline(false);
-
-        // Use Component to register DOM events for automatic cleanup
-        component.registerDomEvent(window, 'online', handleOnline);
-        component.registerDomEvent(window, 'offline', handleOffline);
-
-        // No explicit cleanup return needed as component.unload() handles it
-    }, [component]);
 
     useEffect(() => {
         if (!isActive) {
@@ -109,15 +92,6 @@ const SettingsPanelComponent: FC = () => {
                                     Export history
                                 </DropdownMenu.Item>
                                 <DropdownMenu.Separator className="v-dropdown-separator" />
-                                <DropdownMenu.Item className="v-dropdown-item" onSelect={handleViewChangelog}>
-                                    <Icon name="file-text" className="v-dropdown-item-icon" />
-                                    View changelog
-                                </DropdownMenu.Item>
-                                <DropdownMenu.Item className="v-dropdown-item" onSelect={handleReportIssue}>
-                                    <Icon name="bug" className="v-dropdown-item-icon" />
-                                    Report issue
-                                </DropdownMenu.Item>
-                                <DropdownMenu.Separator className="v-dropdown-separator" />
                                 <DropdownMenu.Item 
                                     className="v-dropdown-item mod-warning" 
                                     onSelect={handleDeleteAll} 
@@ -157,13 +131,6 @@ const SettingsPanelComponent: FC = () => {
             >
                 <div className="v-settings-header-title-group">
                     <h3>Settings</h3>
-                    {isOnline && (
-                        <img 
-                            src="https://img.shields.io/github/v/release/Yuichi-Aragi/Version-Control" 
-                            alt="GitHub Release" 
-                            className="v-settings-badge"
-                        />
-                    )}
                 </div>
                 <div className="v-panel-header-actions">
                     <button 

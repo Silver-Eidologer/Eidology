@@ -9,7 +9,6 @@
  * ## Components
  *
  * - **ActionPanel**: Panel with action buttons for version operations
- * - **ChangelogPanel**: Displays version changelog/description
  * - **ConfirmationPanel**: Confirmation dialog panel
  * - **DiffPanel**: Inline diff display panel
  * - **DiffWindow**: Full-window diff viewer
@@ -34,7 +33,6 @@
 // ============================================================================
 
 export { ActionPanel } from './ActionPanel';
-export { ChangelogPanel } from './ChangelogPanel';
 export { ConfirmationPanel } from './ConfirmationPanel';
 export { DiffPanel } from './DiffPanel';
 export { DiffWindow } from './DiffWindow';

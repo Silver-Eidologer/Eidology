@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { validatePattern } from '@/utils/path-filter/validation';
 import { validatePathSegments } from '@/ui/components/settings/utils/validation/path-validator';
 import { createIdFormatSchema } from '@/ui/components/settings/utils/factories/id-format-factory';
 import {
@@ -43,38 +44,57 @@ export const FrontmatterKeySchema = v.pipe(
     v.check((val) => !RESERVED_FRONTMATTER_KEYS_SET.has(val.toLowerCase()), "This is a reserved Obsidian frontmatter key")
 );
 
+/** Maximum length accepted for one pattern line in the settings form. */
+export const MAX_FORM_PATTERN_LENGTH = 500;
+
 /**
- * Schema for validating a list of Regex patterns (one per line).
- * Checks for syntax errors and potential ReDoS complexity (via length).
+ * Finds the reason why a single pattern line cannot be used as an exclusion pattern.
+ *
+ * A line is accepted exactly when the path filter would compile it (`validatePattern` is the same
+ * check that `compileRegex` applies), so no accepted line is silently discarded at runtime.
+ * No heuristic over the pattern text is used here: the validator runs on every keystroke, and a
+ * backtracking-prone check would block the interface.
+ *
+ * @param line - Pattern, already trimmed and non-empty.
+ * @returns A description of the problem, or `null` if the line is usable.
+ */
+export function findPatternProblem(line: string): string | null {
+    if (line.length > MAX_FORM_PATTERN_LENGTH) {
+        return `longer than ${MAX_FORM_PATTERN_LENGTH} characters`;
+    }
+
+    try {
+        new RegExp(line);
+    } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        return `invalid regular expression (${detail})`;
+    }
+
+    const runtimeCheck = validatePattern(line);
+    return runtimeCheck.isValid ? null : (runtimeCheck.error ?? 'unsupported pattern');
+}
+
+/**
+ * Schema for validating a list of regular expressions (one per line).
+ * Blank lines are ignored. The first unusable line is reported with its line number.
  */
 export const RegexListSchema = v.pipe(
     v.string(),
-    v.check((val) => {
-        const lines = val.split('\n');
+    v.rawCheck(({ dataset, addIssue }) => {
+        if (!dataset.typed) return;
 
+        const lines = dataset.value.split('\n');
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i]?.trim() ?? '';
             if (line.length === 0) continue;
 
-            // Security: Limit pattern length to prevent massive backtracking potential
-            if (line.length > 500) {
-                return false;
-            }
-
-            // Additional security: Check for exponential backtracking patterns
-            if (/(?:.*){2,}\?/.test(line) || /\|.*\|/.test(line)) {
-                return false;
-            }
-
-            try {
-                // Use RegExp constructor with validation
-                new RegExp(line);
-            } catch {
-                return false;
+            const problem = findPatternProblem(line);
+            if (problem) {
+                addIssue({ message: `Line ${i + 1}: ${problem}` });
+                return;
             }
         }
-        return true;
-    }, "Contains invalid or potentially unsafe regex patterns")
+    })
 );
 
 export const NoteIdFormatSchema = createIdFormatSchema(['path', 'uuid', 'timestamp'] as const, 'Note ID');

@@ -7,6 +7,7 @@ import { shouldAbort } from '@/state/utils/guards';
 import { initializeView } from './core.thunks';
 import { performAutoSave } from '@/state/thunks/version';
 import { saveNewEdit } from '@/state/thunks/edit-history';
+import { isPathAllowed } from '@/utils/path-filter';
 
 /**
  * Thunks related to handling application and vault events.
@@ -15,12 +16,6 @@ import { saveNewEdit } from '@/state/thunks/edit-history';
 export const handleMetadataChange = (file: TFile, cache: CachedMetadata): AppThunk => async (dispatch, getState, services) => {
     if (shouldAbort(services, getState)) return;
     
-    // Guard against processing files that are part of an in-progress deviation creation.
-    const noteManager = services.noteManager;
-    if (noteManager.isPendingDeviation(file.path)) {
-        return;
-    }
-
     if (file.extension !== 'md') return;
 
     const state = getState().app;
@@ -109,6 +104,9 @@ export const handleFileRename = (file: TFile, oldPath: string): AppThunk => asyn
     }
 };
 
+/** Deletions of note data that are running now, by note ID. */
+const trashRunsInProgress = new Map<string, Promise<void>>();
+
 export const handleFileDelete = (file: TAbstractFile): AppThunk => async (dispatch, getState, services) => {
     if (shouldAbort(services, getState)) return;
     
@@ -120,16 +118,27 @@ export const handleFileDelete = (file: TAbstractFile): AppThunk => async (dispat
     const uiService = services.uiService;
     const plugin = services.plugin;
     const eventBus = services.eventBus;
+    const trashService = services.trashService;
 
-    // Helper to delete all data for a specific note ID
-    const deleteDataForNote = async (noteId: string, notePath: string) => {
+    // Helper to move all data of a specific note ID to the trash. Overlapping calls for the same
+    // note share one run: a note inside a deleted folder is reported as a file and as part of the folder.
+    const deleteDataForNote = (noteId: string, notePath: string): Promise<void> => {
+        const running = trashRunsInProgress.get(noteId);
+        if (running) return running;
+        const run = moveNoteDataToTrash(noteId, notePath).finally(() => trashRunsInProgress.delete(noteId));
+        trashRunsInProgress.set(noteId, run);
+        return run;
+    };
+
+    const moveNoteDataToTrash = async (noteId: string, notePath: string): Promise<void> => {
         try {
-            // 1. Delete Version History (Physical Folder + Central Manifest Entry)
-            // This removes the note from central manifest and deletes the .versiondb/{noteId} folder
-            await manifestManager.deleteNoteEntry(noteId);
+            // 1. Move the history folder (versions, version manifest, edit-history .vctrl files) to
+            // .eidologiesdb/.trash/{noteId} and remove the note from the central manifest.
+            // The edit history is written to disk first, so it survives in the moved folder.
+            await trashService.moveToTrash(noteId, notePath);
             
-            // 2. Delete Edit History (IndexedDB)
-            // This removes all edit entries and the branch data from IDB
+            // 2. Delete the edit-history rows in IndexedDB. They are rebuilt from the
+            // .vctrl files in the trashed folder if the note is restored.
             await editHistoryManager.deleteNoteHistory(noteId);
             
             // 3. Clear Timeline (IndexedDB) via Event Bus
@@ -193,9 +202,9 @@ export const handleFileDelete = (file: TAbstractFile): AppThunk => async (dispat
     if (deletedCount > 0) {
         // Show Notice
         if (deletedCount === 1) {
-            uiService.showNotice(`Version control data deleted for "${file.name}".`);
+            uiService.showNotice(`History of "${file.name}" moved to the Eidology trash. Use "Restore deleted note history" to recover it.`);
         } else {
-            uiService.showNotice(`Version control data deleted for ${deletedCount} notes in "${file.name}".`);
+            uiService.showNotice(`History of ${deletedCount} notes in "${file.name}" moved to the Eidology trash. Use "Restore deleted note history" to recover it.`);
         }
         
         // Clear active note if it was deleted or inside deleted folder
@@ -268,8 +277,11 @@ export const handleVaultSave = (file: TFile): AppThunk => async (dispatch, _getS
                     dispatch(performAutoSave(f));
                 }
                 if (editSettings.autoSaveOnSave) {
-                    // Explicitly disallow initialization for auto-save
-                    dispatch(saveNewEdit({ isAuto: true, allowInit: false }));
+                    // The first edit of a note is created automatically when edit history
+                    // tracks this path. Otherwise only notes that already have edits are saved.
+                    const allowInit = editSettings.autoRegisterNotes
+                        && isPathAllowed(f.path, { pathFilters: editSettings.pathFilters });
+                    dispatch(saveNewEdit({ isAuto: true, allowInit, filePath: f.path }));
                 }
             },
             intervalMs

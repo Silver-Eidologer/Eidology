@@ -13,6 +13,7 @@ import {
 } from '@/workers/edit-history/services';
 import type { NoteManifest } from '@/types';
 import type { StoredEdit, StorageType, CreateStoredEdit } from '@/workers/edit-history/types';
+import { toExactArrayBuffer } from '@/utils/buffer';
 
 export class EditStorageService {
     private static readonly MAX_TRANSACTION_RETRIES = 5;
@@ -135,7 +136,7 @@ export class EditStorageService {
 
             try {
                 const result = await ReconstructionService.reconstructFromMap(editId, editMap, true);
-                return CompressionService.textEncoder.encode(result.content).buffer as ArrayBuffer;
+                return toExactArrayBuffer(CompressionService.textEncoder.encode(result.content));
             } catch (error) {
                 throw new IntegrityError(
                     `Failed to reconstruct edit ${editId}`,

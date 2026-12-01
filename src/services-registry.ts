@@ -20,8 +20,10 @@ import { CompressionManager } from '@/core/compression-manager';
 import { CleanupManager } from '@/core/tasks/cleanup-manager/CleanupManager';
 import { BackgroundTaskManager } from '@/core/tasks/BackgroundTaskManager';
 import { ExportManager } from '@/services/export-manager';
+import { TrashService } from '@/core/trash-service';
 import { DiffManager } from '@/services/diff-manager/DiffManager';
 import { UIService } from '@/services/ui-service';
+import { startupMark } from '@/utils/startup-timing';
 
 /**
  * Service registry that provides access to all singleton services.
@@ -65,6 +67,7 @@ export class ServiceRegistry {
 
     // Other Services
     public readonly exportManager: ExportManager;
+    public readonly trashService: TrashService;
     public readonly diffManager: DiffManager;
     public uiService!: UIService;
 
@@ -123,6 +126,17 @@ export class ServiceRegistry {
             this.eventBus,
             this.queueService,
             this.editHistoryManager // Injected here
+        );
+
+        this.trashService = new TrashService(
+            this.app,
+            this.plugin,
+            this.pathService,
+            this.storageService,
+            this.manifestManager,
+            this.editHistoryManager,
+            this.noteManager,
+            this.versionContentRepo
         );
 
         this.diffManager = new DiffManager(
@@ -228,6 +242,7 @@ export class ServiceRegistry {
             timelineDatabase: this.timelineDatabase,
             queueService: this.queueService,
             exportManager: this.exportManager,
+            trashService: this.trashService,
             plugin: this.plugin,
             app: this.app,
         };
@@ -248,6 +263,7 @@ export class ServiceRegistry {
         // 1. Compression Worker (Highest Priority - used by other services)
         try {
             if (this.compressionManager) {
+                startupMark('worker init: compression requested');
                 this.compressionManager.initialize();
             }
         } catch (e) {
@@ -260,6 +276,7 @@ export class ServiceRegistry {
         // 2. Edit History Worker (High Priority - data integrity)
         try {
             if (this.editHistoryManager) {
+                startupMark('worker init: edit history requested');
                 this.editHistoryManager.initialize();
             }
         } catch (e) {
@@ -272,6 +289,7 @@ export class ServiceRegistry {
         // 3. Timeline Worker (UI Priority)
         try {
             if (this.timelineManager) {
+                startupMark('worker init: timeline requested');
                 this.timelineManager.initialize();
             }
         } catch (e) {
@@ -306,15 +324,21 @@ export class ServiceRegistry {
         // Terminate workers
         try {
             await this.editHistoryManager?.terminate();
-        } catch (e) { /* Ignore */ }
+        } catch (e) {
+            console.warn('Eidology: Failed to terminate the edit history worker.', e);
+        }
         
         try {
             this.compressionManager?.terminate();
-        } catch (e) { /* Ignore */ }
+        } catch (e) {
+            console.warn('Eidology: Failed to terminate the compression worker.', e);
+        }
         
         try {
             this.timelineDatabase?.terminate();
-        } catch (e) { /* Ignore */ }
+        } catch (e) {
+            console.warn('Eidology: Failed to terminate the timeline worker.', e);
+        }
 
         // Clear references to allow GC for non-readonly properties
         this.store = null as any;

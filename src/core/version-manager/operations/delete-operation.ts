@@ -223,7 +223,7 @@ export class DeleteOperation {
             }
         }
       } catch (fmError) {
-        console.error(`VC: WARNING: Could not clean vc-id from frontmatter of "${filePath}". Please remove it manually.`, fmError);
+        console.error(`VC: WARNING: Could not clean eido-id from frontmatter of "${filePath}". Please remove it manually.`, fmError);
       }
     }
   }

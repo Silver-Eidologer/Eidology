@@ -13,6 +13,7 @@ import type { DiffWorkerApi, DiffType, Change } from '@/types';
 import { ChangeSchema } from '@/schemas';
 import { DiffManagerError } from '@/services/diff-manager/types';
 import { MAX_RETRIES, RETRY_DELAY } from '@/services/diff-manager/config';
+import { toExactArrayBuffer } from '@/utils/buffer';
 
 export class DiffComputer {
     private encoder = new TextEncoder();
@@ -50,13 +51,13 @@ export class DiffComputer {
         if (content1 instanceof ArrayBuffer) {
             masterC1 = content1.slice(0); // Copy to create our persistent master
         } else {
-            masterC1 = this.encoder.encode(content1).buffer.slice(0);
+            masterC1 = toExactArrayBuffer(this.encoder.encode(content1));
         }
 
         if (content2 instanceof ArrayBuffer) {
             masterC2 = content2.slice(0); // Copy to create our persistent master
         } else {
-            masterC2 = this.encoder.encode(content2).buffer.slice(0);
+            masterC2 = toExactArrayBuffer(this.encoder.encode(content2));
         }
 
         // --- RETRY LOOP ---

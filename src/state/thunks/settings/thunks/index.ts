@@ -14,6 +14,7 @@ export {
 export {
     toggleGlobalSettings,
     updateSettings,
+    updateGlobalDefaults,
 } from './note-settings.thunk';
 
 export {

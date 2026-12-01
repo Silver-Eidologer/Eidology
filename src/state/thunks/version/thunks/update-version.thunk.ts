@@ -70,7 +70,7 @@ export const updateVersionDetails = (
             `VC: Failed to save details update for version ${versionId}.`,
             error
         );
-        uiService.showNotice("VC: Error, could not save version details.", 5000);
+        uiService.showNotice("Eidology: Error, could not save version details.", 5000);
         // Ensure UI is consistent
         dispatch(historyApi.util.invalidateTags([{ type: 'VersionHistory', id: noteId }]));
     } finally {

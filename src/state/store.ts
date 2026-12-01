@@ -1,7 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import type { ThunkAction, UnknownAction } from '@reduxjs/toolkit';
 import { appSlice } from './appSlice';
-import { changelogApi } from './apis/changelog.api';
 import { historyApi } from './apis/history.api';
 import type { AppState } from './state';
 import type { ServiceRegistry } from '@/services-registry';
@@ -16,7 +15,6 @@ export const createAppStore = (preloadedAppState: AppState, services: ServiceReg
     return configureStore({
         reducer: {
             app: appSlice.reducer,
-            [changelogApi.reducerPath]: changelogApi.reducer,
             [historyApi.reducerPath]: historyApi.reducer,
         },
         preloadedState: {
@@ -30,7 +28,7 @@ export const createAppStore = (preloadedAppState: AppState, services: ServiceReg
                 thunk: {
                     extraArgument: services,
                 },
-            }).concat(changelogApi.middleware, historyApi.middleware),
+            }).concat(historyApi.middleware),
     });
 };
 

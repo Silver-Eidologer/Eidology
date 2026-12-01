@@ -1,7 +1,6 @@
-import { memo, useCallback, useMemo, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { memo, useCallback, useEffect, useRef } from 'react';
+import { useForm, type SubmitHandler } from 'react-hook-form';
 import { valibotResolver } from '@hookform/resolvers/valibot';
-import { debounce } from 'es-toolkit';
 import * as v from 'valibot';
 import { useAppDispatch, useAppSelector } from '@/ui/hooks';
 import { thunks } from '@/state';
@@ -35,35 +34,34 @@ export const AutoRegisterSettings: React.FC<AutoRegisterSettingsProps> = memo(({
         }));
     }, [dispatch, settingKey, settings]);
 
-    const { control, watch, reset, formState: { isValid } } = useForm<AutoRegisterFormValues>({
+    const { control, handleSubmit, reset, getValues, formState: { isValid, isDirty } } = useForm<AutoRegisterFormValues>({
         mode: 'onChange',
         resolver: valibotResolver(AutoRegisterFormSchema),
         defaultValues: { filters: pathFilters.join('\n') }
     });
 
-    const debouncedSave = useMemo(() => debounce((value: string) => {
-        const filterArray = value.split('\n').map(s => s.trim()).filter(Boolean);
-        dispatch(thunks.updateGlobalSettings({ 
-            [settingKey]: { ...settings, pathFilters: filterArray } 
+    const normalizeFilters = (text: string): string[] => text.split('\n').map(line => line.trim()).filter(Boolean);
+
+    // The list is saved only when the user presses Save. Saving while typing rewrote the textarea
+    // with the normalized list (blank lines and surrounding spaces removed) under the cursor.
+    const onSubmit: SubmitHandler<AutoRegisterFormValues> = async (data) => {
+        await dispatch(thunks.updateGlobalSettings({
+            [settingKey]: { ...settings, pathFilters: normalizeFilters(data.filters) }
         }));
-    }, 1000), [dispatch, settingKey, settings]);
+    };
 
-    // Sync external state changes
+    // Follows changes of the stored list. Text that is being edited is replaced only when the stored
+    // list equals it once normalized, which is the case after a successful save. A failed save leaves
+    // the stored list unchanged, so the form stays unsaved.
+    const isDirtyRef = useRef(isDirty);
+    isDirtyRef.current = isDirty;
     useEffect(() => {
-        reset({ filters: pathFilters.join('\n') });
-    }, [pathFilters, reset]);
-
-    useEffect(() => {
-        const subscription = watch((value) => {
-            if (isValid && value.filters !== undefined) {
-                debouncedSave(value.filters);
-            }
-        });
-        return () => {
-            subscription.unsubscribe();
-            debouncedSave.flush();
-        };
-    }, [watch, isValid, debouncedSave]);
+        const stored = pathFilters.join('\n');
+        const editedMatchesStored = normalizeFilters(getValues('filters')).join('\n') === stored;
+        if (!isDirtyRef.current || editedMatchesStored) {
+            reset({ filters: stored });
+        }
+    }, [pathFilters, reset, getValues]);
 
     return (
         <>
@@ -82,16 +80,28 @@ export const AutoRegisterSettings: React.FC<AutoRegisterSettingsProps> = memo(({
             {autoRegisterNotes && (
                 <>
                     <p className="v-settings-info v-meta-label">
-                        Enter one case-sensitive regular expression per line. Notes with paths matching any of these patterns will be excluded from auto-tracking.
+                        Enter one case-sensitive regular expression per line. Notes with paths matching any of these patterns will be excluded from auto-tracking. Press Save to apply changes.
                     </p>
-                    <ValidatedTextarea 
-                        name="filters"
-                        control={control}
-                        rows={3}
-                        placeholder={"^Private/.*\n_templates/.*"}
-                        maxLength={1000}
-                        disabled={disabled ?? false}
-                    />
+                    <form onSubmit={handleSubmit(onSubmit)} className="v-setting-form">
+                        <ValidatedTextarea 
+                            name="filters"
+                            control={control}
+                            rows={3}
+                            placeholder={"^Private/.*\n_templates/.*"}
+                            maxLength={1000}
+                            disabled={disabled ?? false}
+                        />
+                        <div className="v-settings-action-row">
+                            <button
+                                type="submit"
+                                className="mod-cta"
+                                aria-label="Save exclusion patterns"
+                                disabled={(disabled ?? false) || !isValid || !isDirty}
+                            >
+                                Save
+                            </button>
+                        </div>
+                    </form>
                 </>
             )}
         </>

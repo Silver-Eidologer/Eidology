@@ -2,8 +2,7 @@ import { memo, useEffect } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { valibotResolver } from '@hookform/resolvers/valibot';
 import * as v from 'valibot';
-import { useAppDispatch, useAppSelector } from '@/ui/hooks';
-import { thunks } from '@/state';
+import { useHistorySetting, useSettingsViewMode, useUpdateHistorySettings } from '@/ui/components/settings/SettingsScope';
 import { SettingComponent } from '@/ui/components';
 import { ValidatedInput } from '@/ui/components/settings/controls';
 
@@ -27,11 +26,9 @@ type MaxVersionsOutput = v.InferOutput<typeof MaxVersionsSchema>;
 type MaxVersionsFormState = { maxVersions: string | number };
 
 export const MaxVersionsSetting: React.FC<{ disabled: boolean }> = memo(({ disabled }) => {
-    const dispatch = useAppDispatch();
-    const { maxVersions, viewMode } = useAppSelector(state => ({
-        maxVersions: state.app.effectiveSettings.maxVersionsPerNote,
-        viewMode: state.app.viewMode
-    }));
+    const updateSettings = useUpdateHistorySettings();
+    const viewMode = useSettingsViewMode();
+    const maxVersions = useHistorySetting('maxVersionsPerNote');
 
     const { control, handleSubmit, reset } = useForm<MaxVersionsFormState>({
         mode: 'onChange',
@@ -48,7 +45,7 @@ export const MaxVersionsSetting: React.FC<{ disabled: boolean }> = memo(({ disab
         // The resolver transforms the data to the output type (number) upon success,
         // but RHF types it as the input type (string | number). We cast it here.
         const payload = data as unknown as MaxVersionsOutput;
-        dispatch(thunks.updateSettings({ maxVersionsPerNote: payload.maxVersions }));
+        updateSettings({ maxVersionsPerNote: payload.maxVersions });
     };
 
     const noun = viewMode === 'versions' ? 'versions' : 'edits';

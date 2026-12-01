@@ -3,8 +3,8 @@ import type { AppStore } from '@/state';
 import { thunks } from '@/state';
 import { registerViews, addRibbonIcon, registerCommands } from '@/setup';
 import { VersionControlSettingTab } from '@/ui/settings-tab';
-import { compareVersions } from '@/utils/versions';
 import type VersionControlPlugin from '@/main/VersionControlPlugin';
+import { startupMark } from '@/utils/startup-timing';
 
 /**
  * Handles UI component registration and initialization.
@@ -41,28 +41,13 @@ export class UIInitializer {
         try {
             // This thunk will now load the correct settings for the active note (or defaults)
             // by using the recommended API to find the active view.
-            this.store.dispatch(thunks.initializeView());
+            startupMark('view init: dispatched');
+            Promise.resolve(this.store.dispatch(thunks.initializeView()))
+                .finally(() => startupMark('view init: thunk settled'));
         } catch (error) {
             console.error("Version Control: View initialization failed", error);
             new Notice("Failed to initialize view. Please check the console for details.");
         }
     }
 
-    /**
-     * Checks for plugin updates and shows changelog if version changed.
-     */
-    async checkForUpdates(): Promise<void> {
-        try {
-            const currentPluginVersion = this.plugin.manifest.version;
-            const savedVersion = this.plugin.settings.version || '0.0.0';
-
-            if (compareVersions(currentPluginVersion, savedVersion) > 0) {
-                // This is an automatic request on startup.
-                this.store.dispatch(thunks.showChangelogPanel({ forceRefresh: true, isManualRequest: false }));
-            }
-        } catch (error) {
-            console.error("Version Control: Update check failed", error);
-            // Don't throw here as this is not critical
-        }
-    }
 }

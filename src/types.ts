@@ -1,4 +1,4 @@
-import type { TFile, TFolder } from "obsidian";
+import type { TFile } from "obsidian";
 import type * as v from "valibot";
 import type {
     VersionControlSettingsSchema,
@@ -348,25 +348,6 @@ export interface SaveVersionResult {
 export interface UpdateVersionDetails {
     name?: string;
     description?: string;
-}
-
-/**
- * Parameters for creating a deviation from a version.
- */
-export interface CreateDeviationParams {
-    noteId: string;
-    versionId: string;
-    targetFolder: TFolder | null;
-}
-
-/**
- * Parameters for creating a deviation from content.
- */
-export interface CreateDeviationFromContentParams {
-    noteId: string;
-    content: string;
-    targetFolder: TFolder | null;
-    suffix: string;
 }
 
 /**

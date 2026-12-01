@@ -42,6 +42,7 @@ import * as settings from './settings';
 import * as timeline from './timeline.thunks';
 import * as editHistory from './edit-history';
 import * as event from './event.thunks';
+import * as trash from './trash.thunks';
 
 // ============================================================================
 // AGGREGATED THUNKS EXPORT
@@ -61,6 +62,7 @@ export const thunks = {
     ...timeline,
     ...editHistory,
     ...event,
+    ...trash,
 };
 
 // ============================================================================

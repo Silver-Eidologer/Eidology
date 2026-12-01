@@ -31,7 +31,7 @@ export function registerSystemEventListeners(plugin: VersionControlPlugin, store
     // Stable metadataCache.on('changed') with timeout to ensure execution.
     plugin.registerEvent(
         plugin.app.metadataCache.on('changed', (file: TFile, _data: string, cache: CachedMetadata) => {
-            if (noteManager.isInternalWrite(file.path) || noteManager.isPendingDeviation(file.path)) {
+            if (noteManager.isInternalWrite(file.path)) {
                 return;
             }
             window.requestIdleCallback(() => {
@@ -72,8 +72,7 @@ export function registerSystemEventListeners(plugin: VersionControlPlugin, store
             if (!(file instanceof TFile)) return;
             const ext = file.extension;
             if ((ext === 'md' || ext === 'base') &&
-                !noteManager.isInternalWrite(file.path) &&
-                !noteManager.isPendingDeviation(file.path)) {
+                !noteManager.isInternalWrite(file.path)) {
                 store.dispatch(thunks.handleVaultSave(file));
             }
         })

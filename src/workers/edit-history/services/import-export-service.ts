@@ -4,6 +4,7 @@ import { db } from '@/workers/edit-history/database';
 import { ManifestService } from '@/workers/edit-history/services/manifest-service';
 import { StateConsistencyError, ValidationError } from '@/workers/edit-history/errors';
 import type { StoredEdit } from '@/workers/edit-history/types';
+import { toExactArrayBuffer } from '@/utils/buffer';
 
 export class ImportExportService {
     private static readonly MAX_ZIP_SIZE = 100 * 1024 * 1024;
@@ -76,7 +77,7 @@ export class ImportExportService {
                             'zipSize'
                         ));
                     } else {
-                        resolve(data.buffer as ArrayBuffer);
+                        resolve(toExactArrayBuffer(data));
                     }
                 });
             });
@@ -154,7 +155,7 @@ export class ImportExportService {
             const edit: StoredEdit = {
                 ...meta,
                 storageType: meta.storageType || 'full',
-                content: blobData.buffer as ArrayBuffer
+                content: toExactArrayBuffer(blobData)
             };
 
             if (edit.storageType === 'full' && edit.chainLength > 0) {
@@ -261,7 +262,7 @@ export class ImportExportService {
                             resolve(JSON.parse(json));
                             return;
                         } catch (e) {
-                            // Fallthrough
+                            console.warn('Eidology: manifest.json in the archive could not be parsed.', e);
                         }
                     }
 

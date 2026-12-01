@@ -50,10 +50,6 @@ export interface SettingsPanel {
     type: 'settings';
 }
 
-export interface ChangelogPanel {
-    type: 'changelog';
-}
-
 export interface TimelinePanel {
     type: 'timeline';
     // Data is now managed by RTK Query (historyApi)
@@ -101,7 +97,7 @@ export interface StackedPanel {
     overlay: ActionPanel<any> | ConfirmationPanel;
 }
 
-export type PanelState = ConfirmationPanel | PreviewPanel | DiffPanel | SettingsPanel | ActionPanel<any> | ChangelogPanel | DescriptionPanel | TimelinePanel | DashboardPanel | StackedPanel | null;
+export type PanelState = ConfirmationPanel | PreviewPanel | DiffPanel | SettingsPanel | ActionPanel<any> | DescriptionPanel | TimelinePanel | DashboardPanel | StackedPanel | null;
 
 // --- Core Application State ---
 
@@ -214,5 +210,5 @@ export const getInitialState = (loadedSettings: VersionControlSettings): AppStat
  */
 export interface RootState {
     app: AppState;
-    [key: string]: any; // Allow for dynamic keys like changelogApi.reducerPath
+    [key: string]: any; // Allow for dynamic keys such as RTK Query reducer paths
 }

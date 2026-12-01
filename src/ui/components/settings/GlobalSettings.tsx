@@ -52,7 +52,7 @@ const DatabasePathSetting: React.FC = memo(() => {
                 <ValidatedInput 
                     name="databasePath" 
                     control={control} 
-                    placeholder="e.g., .versiondb" 
+                    placeholder="e.g., .eidologiesdb" 
                     maxLength={255}
                 />
                 <div className="v-settings-action-row">
@@ -107,7 +107,7 @@ const FrontmatterKeySetting: React.FC = memo(() => {
                 <ValidatedInput
                     name="key"
                     control={control}
-                    placeholder="e.g., vc-id"
+                    placeholder="e.g., eido-id"
                     maxLength={50}
                 />
                 <div className="v-settings-action-row">
@@ -150,6 +150,63 @@ const CompressionSetting: React.FC = memo(() => {
     );
 });
 CompressionSetting.displayName = 'CompressionSetting';
+
+// --- Trash Retention Setting ---
+
+const TrashRetentionSchema = v.object({
+    trashRetentionDays: v.pipe(
+        // Accept string (from the HTML input) or number (from the store)
+        v.union([v.string(), v.number()]),
+        v.transform((input) => (input === '' ? NaN : Number(input))),
+        v.number('Must be a number'),
+        v.integer('Must be an integer'),
+        v.minValue(0, 'Minimum is 0 (keep until emptied by hand)'),
+        v.maxValue(3650, 'Maximum is 3650 days')
+    )
+});
+
+type TrashRetentionFormState = { trashRetentionDays: string | number };
+
+const TrashRetentionSetting: React.FC = memo(() => {
+    const dispatch = useAppDispatch();
+    const retentionDays = useAppSelector(state => state.app.settings.trashRetentionDays ?? 30);
+
+    const { control, handleSubmit, reset } = useForm<TrashRetentionFormState>({
+        mode: 'onChange',
+        resolver: valibotResolver(TrashRetentionSchema),
+        defaultValues: { trashRetentionDays: retentionDays }
+    });
+
+    useEffect(() => {
+        reset({ trashRetentionDays: retentionDays });
+    }, [retentionDays, reset]);
+
+    const onSubmit: SubmitHandler<TrashRetentionFormState> = (data) => {
+        // The resolver turns the input into a number; react-hook-form types it as the input type.
+        const days = (data as unknown as v.InferOutput<typeof TrashRetentionSchema>).trashRetentionDays;
+        if (days !== retentionDays) {
+            dispatch(thunks.updateGlobalSettings({ trashRetentionDays: days }));
+        }
+    };
+
+    return (
+        <SettingComponent
+            name="Trash retention (days)"
+            desc={`Days that the history of a deleted note stays in the trash before it is deleted permanently, when the plugin loads. 0 keeps it until it is deleted by hand. Restore it with the command "Restore deleted note history". Current: ${retentionDays}`}
+        >
+            <form onSubmit={handleSubmit(onSubmit)} className="v-setting-form" onBlur={handleSubmit(onSubmit)}>
+                <ValidatedInput
+                    name="trashRetentionDays"
+                    control={control}
+                    type="number"
+                    placeholder="30"
+                    className="v-settings-input-number"
+                />
+            </form>
+        </SettingComponent>
+    );
+});
+TrashRetentionSetting.displayName = 'TrashRetentionSetting';
 
 // --- ID Format Settings ---
 
@@ -251,6 +308,7 @@ export const GlobalSettings: React.FC<GlobalSettingsProps> = memo(({
                     <DatabasePathSetting />
                     <FrontmatterKeySetting />
                     <CompressionSetting />
+                    <TrashRetentionSetting />
                     <IdFormatSettings />
                 </>
             )}

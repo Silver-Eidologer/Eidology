@@ -219,7 +219,9 @@ export class NoteManifestRepository {
             if (await this.app.vault.adapter.exists(path)) {
                 await this.app.vault.adapter.copy(path, backupPath);
             }
-        } catch { /* ignore */ }
+        } catch (error) {
+            console.warn(`Eidology: Could not back up corrupt file "${path}".`, error);
+        }
     }
 
     private isV1Manifest(obj: unknown): obj is V1NoteManifest {

@@ -2,6 +2,8 @@ import { normalizePath } from "obsidian";
 import * as v from 'valibot';
 import { DEFAULT_DB_PATH } from "@/constants";
 import type VersionControlPlugin from "@/main";
+import { encodeBranchPathComponent } from '@/utils/branch-path';
+import { TRASH_FOLDER_NAME } from '@/utils/trash';
 
 /**
  * Valibot schema for validating noteId inputs.
@@ -77,6 +79,24 @@ export class PathService {
             console.warn(`PathService.getDbRoot: Fallback to default due to error:`, error);
             return normalizePath(this.FALLBACK_DB_ROOT);
         }
+    }
+
+    /**
+     * Path of the trash folder that holds the history of deleted notes.
+     * @returns {string} Normalized path of `<db root>/.trash`.
+     */
+    public getTrashRoot(): string {
+        return normalizePath(`${this.getDbRoot()}/${TRASH_FOLDER_NAME}`);
+    }
+
+    /**
+     * Path of the folder where the history of a deleted note is kept.
+     * @param {string} noteId - Unique identifier for the note.
+     * @throws {Error} If noteId is invalid.
+     */
+    public getTrashNotePath(noteId: string): string {
+        this.validateNoteId(noteId, 'getTrashNotePath');
+        return normalizePath(`${this.getTrashRoot()}/${this.sanitizePathComponent(noteId)}`);
     }
 
     /**
@@ -199,6 +219,7 @@ export class PathService {
 
     /**
      * Generates the path for a specific branch folder.
+     * The folder name is an injective encoding of the branch name (see `utils/branch-path.ts`).
      * @param {string} noteId - Unique identifier for the note.
      * @param {string} branchName - Name of the branch.
      * @returns {string} Normalized path to the branch folder.
@@ -209,8 +230,8 @@ export class PathService {
 
         try {
             const branchesPath = this.getBranchesPath(noteId);
-            const sanitizedBranchName = this.sanitizePathComponent(branchName);
-            const rawPath = `${branchesPath}/${sanitizedBranchName}`;
+            const encodedBranchName = encodeBranchPathComponent(branchName);
+            const rawPath = `${branchesPath}/${encodedBranchName}`;
             return normalizePath(rawPath);
         } catch (error) {
             throw new Error(`PathService.getBranchPath: Failed to generate path for noteId "${noteId}", branch "${branchName}": ${error instanceof Error ? error.message : 'Unknown error'}`);

@@ -1,20 +1,18 @@
-import { App, TFile, MarkdownView, TFolder } from 'obsidian';
+import { App, TFile, MarkdownView } from 'obsidian';
 import { orderBy } from 'es-toolkit';
 import { map } from 'es-toolkit/compat';
 import { ManifestManager } from '@/core';
 import { NoteManager } from '@/core';
 import type { VersionControlSettings, VersionHistoryEntry, NoteManifest, Branch, HistorySettings } from '@/types';
-import { generateUniqueFilePath } from '@/utils/file';
 import { PluginEvents } from '@/core';
 import { VersionContentRepository } from '@/core';
 import type VersionControlPlugin from '@/main';
 import type { SaveVersionOptions, SaveVersionResult, UpdateVersionDetails, BranchState } from '@/core/version-manager/types';
 import { SaveOperation, RestoreOperation, DeleteOperation, UpdateOperation } from '@/core/version-manager/operations';
-import { VersionValidator } from '@/core/version-manager/validation';
 import { QueueService } from '@/services';
 import { SettingsResolver, type LoosePartial } from '@/core/settings';
-import { updateFrontmatter, DELETE } from "@/utils/frontmatter";
 import type { EditHistoryManager } from '@/core';
+import { findBranchNameProblem } from '@/utils/branch-path';
 
 export class VersionManager {
   private readonly saveOperation: SaveOperation;
@@ -65,10 +63,6 @@ export class VersionManager {
       this.getEffectiveSettings.bind(this),
       this.queueService
     );
-  }
-
-  private get noteIdKey(): string {
-    return this.plugin.settings.noteIdFrontmatterKey;
   }
 
   public async saveNewVersionForFile(file: TFile, options: SaveVersionOptions): Promise<SaveVersionResult> {
@@ -140,70 +134,6 @@ export class VersionManager {
     return result;
   }
 
-  public async createDeviation(noteId: string, versionId: string, targetFolder: TFolder | null): Promise<TFile | null> {
-    VersionValidator.validateDeviationParams(noteId, versionId);
-    const versionContent = await this.getVersionContent(noteId, versionId);
-    if (versionContent === null) throw new Error('Could not load version content for deviation.');
-    const suffix = `(from V${versionId.substring(0, 6)}...)`;
-    return this.createDeviationFromContent(noteId, versionContent, targetFolder, suffix);
-  }
-
-  public async createDeviationFromContent(noteId: string, content: string, targetFolder: TFolder | null, suffix: string): Promise<TFile | null> {
-    VersionValidator.validateDeviationParams(noteId);
-    const noteManifest = await this.manifestManager.loadNoteManifest(noteId);
-    const originalFile = noteManifest ? this.app.vault.getAbstractFileByPath(noteManifest.notePath) : null;
-    const originalTFile = originalFile instanceof TFile ? originalFile : null;
-    const baseName = originalTFile?.basename || 'Untitled Version';
-    const extension = originalTFile?.extension || 'md';
-
-    let parentPath = targetFolder?.isRoot() ? '' : targetFolder?.path ?? originalTFile?.parent?.path ?? '';
-    if (parentPath === '/') parentPath = '';
-
-    const newFileNameBase = `${baseName} ${suffix}`;
-    const newFilePath = await generateUniqueFilePath(this.app, newFileNameBase, parentPath, extension);
-
-    // CRITICAL: Register pending deviation before creation to block event handlers
-    this.noteManager.addPendingDeviation(newFilePath);
-
-    try {
-      const newFile = await this.app.vault.create(newFilePath, content);
-      if (!newFile) throw new Error('Failed to create the new note file for deviation.');
-
-      if (extension === 'md') {
-        try {
-          // Prepare updates: remove primary key AND all legacy keys
-          const updates: Record<string, any> = {
-             [this.noteIdKey]: DELETE
-          };
-          
-          // Add legacy keys to deletion list
-          const legacyKeys = this.plugin.settings.legacyNoteIdFrontmatterKeys || [];
-          for (const key of legacyKeys) {
-              updates[key] = DELETE;
-          }
-
-          const result = await updateFrontmatter(this.app, newFile, updates);
-          if (!result.success) {
-             throw result.error || new Error("Failed to remove ID from deviation");
-          }
-        } catch (fmError) {
-          console.error(`VC: Failed to remove vc-id from new deviation note "${newFilePath}". Trashing.`, fmError);
-          await this.app.vault.trash(newFile, true).catch((delErr) => {
-            console.error(`VC: CRITICAL: Failed to trash corrupted deviation file "${newFilePath}".`, delErr);
-          });
-          throw new Error(`Failed to create a clean deviation.`);
-        }
-      }
-      return newFile;
-    } catch (error) {
-      console.error(`VC: Failed to create deviation for note ${noteId}.`, error);
-      throw error;
-    } finally {
-      // CRITICAL: Only remove from pending list after all operations (success or failure) are complete
-      this.noteManager.removePendingDeviation(newFilePath);
-    }
-  }
-
   public async deleteVersion(noteId: string, versionId: string): Promise<boolean> {
     return this.deleteOperation.deleteVersion(noteId, versionId);
   }
@@ -214,7 +144,8 @@ export class VersionManager {
 
   public async createBranch(noteId: string, newBranchName: string): Promise<void> {
     await this.manifestManager.updateNoteManifest(noteId, manifest => {
-      if (manifest.branches[newBranchName]) throw new Error(`Branch "${newBranchName}" already exists.`);
+      const nameProblem = findBranchNameProblem(Object.keys(manifest.branches), newBranchName);
+      if (nameProblem) throw new Error(nameProblem);
       const currentBranchSettings = manifest.branches[manifest.currentBranch]?.settings;
       const newBranch: Branch = { versions: {}, totalVersions: 0 };
       if (currentBranchSettings) newBranch.settings = currentBranchSettings;

@@ -3,8 +3,7 @@ import type { VersionControlSettings } from "@/types";
 import { VersionControlSettingsSchema, HistorySettingsSchema } from "@/schemas";
 
 export const VIEW_TYPE_VERSION_CONTROL = "version-control-view";
-export const DEFAULT_DB_PATH = ".versiondb";
-export const CHANGELOG_URL = "https://raw.githubusercontent.com/Yuichi-Aragi/Version-Control/main/CHANGELOG.md";
+export const DEFAULT_DB_PATH = ".eidologiesdb";
 export const DEFAULT_BRANCH_NAME = "main";
 
 const DEFAULT_HISTORY_SETTINGS = v.parse(HistorySettingsSchema, {
@@ -17,13 +16,14 @@ const DEFAULT_HISTORY_SETTINGS = v.parse(HistorySettingsSchema, {
 export const DEFAULT_SETTINGS: VersionControlSettings = v.parse(VersionControlSettingsSchema, {
   version: "0.0.0",
   databasePath: DEFAULT_DB_PATH,
-  noteIdFrontmatterKey: 'vc-id',
+  noteIdFrontmatterKey: 'eido-id',
   legacyNoteIdFrontmatterKeys: [],
   keyUpdatePathFilters: [],
   defaultExportFormat: 'md',
   autoRegisterNotes: false, // Deprecated/Fallback
   pathFilters: [], // Deprecated/Fallback
   enableCompression: true,
+  trashRetentionDays: 30,
   centralManifest: {
     version: "1.0.0",
     notes: {},

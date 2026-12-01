@@ -1,4 +1,4 @@
-import { moment } from 'obsidian';
+import { moment } from '@/utils/moment';
 import { orderBy } from 'es-toolkit';
 import type { RetentionSettings } from './retention-policy';
 import type { VersionMap } from '@/core/tasks/cleanup-manager/types';
@@ -29,13 +29,13 @@ export function evaluateRetentionPolicy(
     return new Set();
   }
 
-  if (typeof (moment as any) !== 'function') {
+  if (typeof moment !== 'function') {
     console.error("VC: moment.js is not available. Cannot perform age-based cleanup.");
     return new Set();
   }
 
   const versionsToDelete = new Set<string>();
-  const cutoffDate = (moment as any)().subtract(settings.autoCleanupDays, 'days');
+  const cutoffDate = moment().subtract(settings.autoCleanupDays, 'days');
 
   const isMaxVersionsCleanupEnabled = settings.maxVersionsPerNote > 0;
   const isAgeCleanupEnabled = settings.autoCleanupOldVersions && settings.autoCleanupDays > 0;
@@ -48,7 +48,7 @@ export function evaluateRetentionPolicy(
     
     // 2. Age Policy (Auto Cleanup Old Versions)
     // Only applies if explicitly enabled
-    if (isAgeCleanupEnabled && (moment as any)(versionData.timestamp).isBefore(cutoffDate)) {
+    if (isAgeCleanupEnabled && moment(versionData.timestamp).isBefore(cutoffDate)) {
       versionsToDelete.add(id);
     }
   });

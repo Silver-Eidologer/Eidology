@@ -1,4 +1,4 @@
-import { moment } from 'obsidian';
+import { moment } from '@/utils/moment';
 import { orderBy } from 'es-toolkit';
 import clsx from 'clsx';
 import { type FC, useEffect, useMemo, memo } from 'react';
@@ -67,14 +67,14 @@ EmptyState.displayName = 'EmptyState';
 function safeFormatTimestamp(raw: unknown, formatStr = 'LLLL'): string {
     try {
         // moment may throw if value invalid
-        return (moment as any)(raw).format(formatStr);
+        return moment(raw as Parameters<typeof moment>[0]).format(formatStr);
     } catch {
         try {
             // fallback to using Date toISOString
             const d = new Date(String(raw));
             if (!Number.isNaN(d.getTime())) return d.toISOString();
         } catch {
-            /* swallow */
+            // The value is not a parseable date; an empty string is returned below.
         }
         return '';
     }
@@ -148,7 +148,7 @@ export const HistoryList: FC<HistoryListProps> = ({ onCountChange }) => {
                     }
                     case 'versionNumber':
                     default:
-                        const num = Number((v as any).versionNumber);
+                        const num = Number(v.versionNumber);
                         return Number.isFinite(num) ? num : 0;
                 }
             };
@@ -170,7 +170,7 @@ export const HistoryList: FC<HistoryListProps> = ({ onCountChange }) => {
             const size = formatFileSize(typeof v.size === 'number' ? v.size : 0);
             
             const timestampStr = settings.useRelativeTimestamps 
-                ? (() => { try { return (moment as any)(v.timestamp).fromNow(true); } catch { return ''; } })()
+                ? (() => { try { return moment(v.timestamp).fromNow(true); } catch { return ''; } })()
                 : safeFormatTimestamp(v.timestamp, 'LLLL');
 
             const wordCount = settings.enableWordCount 

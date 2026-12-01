@@ -118,6 +118,7 @@ export const VersionControlSettingsSchema = v.object({
     keyUpdatePathFilters: v.optional(v.array(v.string()), []),
     defaultExportFormat: v.optional(v.picklist(['md', 'json', 'ndjson', 'txt', 'zip', 'gzip']), 'md'),
     enableCompression: v.optional(v.boolean(), true),
+    trashRetentionDays: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(3650)), 30),
 
     // Deprecated at top level, but kept for migration/compatibility
     autoRegisterNotes: v.optional(v.boolean(), false),

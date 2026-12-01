@@ -1,5 +1,6 @@
 import { wrap, releaseProxy, transfer, type Remote } from 'comlink';
 import type { WorkerHealthStats, WorkerExecutionOptions } from './types';
+import { startupMark } from '@/utils/startup-timing';
 
 /**
  * Configuration options for WorkerManager initialization.
@@ -227,10 +228,13 @@ export class WorkerManager<TApi = unknown> {
         this.initPromise = (async () => {
             this.isInitializing = true;
             try {
+                startupMark(`${this.workerName}: creating worker`);
                 this.createWorker();
+                startupMark(`${this.workerName}: worker created, handshake pending`);
                 
                 if (this.validateOnInit && this.workerProxy) {
                     await this.validateWorker();
+                    startupMark(`${this.workerName}: handshake done`);
                 }
             } catch (error) {
                 // Clean up on failure
@@ -405,7 +409,7 @@ export class WorkerManager<TApi = unknown> {
                     releaseFn();
                 }
             } catch (e) {
-                // Ignore errors during cleanup
+                console.warn('Eidology: Failed to release the worker proxy.', e);
             }
             this.workerProxy = null;
         }
@@ -415,7 +419,7 @@ export class WorkerManager<TApi = unknown> {
             try {
                 this.worker.terminate();
             } catch (e) {
-                // Ignore
+                console.warn('Eidology: Failed to terminate the worker.', e);
             }
             this.worker = null;
         }
@@ -425,7 +429,7 @@ export class WorkerManager<TApi = unknown> {
             try {
                 URL.revokeObjectURL(this.workerUrl);
             } catch (e) {
-                // Ignore
+                console.warn('Eidology: Failed to revoke the worker URL.', e);
             }
             this.workerUrl = null;
         }

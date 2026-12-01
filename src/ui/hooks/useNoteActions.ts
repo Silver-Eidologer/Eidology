@@ -38,18 +38,6 @@ export const useNoteActions = () => {
         }
     }, [dispatch, noteId, historyCount, editHistoryCount, viewMode]);
     
-    const handleViewChangelog = useCallback(() => {
-        dispatch(thunks.showChangelogPanel({ forceRefresh: true }));
-    }, [dispatch]);
-    
-    const handleReportIssue = useCallback(() => {
-        try {
-            window.open('https://github.com/Yuichi-Aragi/Version-Control/issues', '_blank', 'noopener,noreferrer');
-        } catch (error) {
-            console.error('Error opening issue tracker:', error);
-        }
-    }, []);
-
     const hasItems = viewMode === 'versions' ? historyCount > 0 : editHistoryCount > 0;
     const deleteLabel = viewMode === 'versions' ? 'Delete all versions' : 'Delete all edits';
 
@@ -57,8 +45,6 @@ export const useNoteActions = () => {
         handleRefresh,
         handleExport,
         handleDeleteAll,
-        handleViewChangelog,
-        handleReportIssue,
         hasItems,
         deleteLabel,
         noteId,

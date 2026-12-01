@@ -6,4 +6,4 @@ import VersionControlPlugin from '@/main/VersionControlPlugin';
 
 export default VersionControlPlugin;
 export type { default as VersionControlPlugin } from '@/main/VersionControlPlugin';
-export type { DebouncerInfo, QueuedChangelogRequest } from '@/main/types';
+export type { DebouncerInfo } from '@/main/types';

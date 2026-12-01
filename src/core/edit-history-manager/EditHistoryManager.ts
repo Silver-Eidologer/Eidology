@@ -79,6 +79,20 @@ export class EditHistoryManager {
     };
   }
 
+  /**
+   * Writes every branch of a note to its `.vctrl` file now, whether or not disk persistence
+   * is enabled for it, and waits for the writes to finish. Used before the note's history
+   * folder is moved to the trash, so the edit history survives in the folder.
+   */
+  public async persistAllBranchesToDisk(noteId: string): Promise<void> {
+    const manifest = await this.getEditManifest(noteId);
+    if (!manifest) return;
+    for (const branchName of Object.keys(manifest.branches)) {
+      this.persistence.diskWriter.schedule(noteId, branchName);
+    }
+    await this.flushAllPendingWrites();
+  }
+
   public async flushAllPendingWrites(): Promise<void> {
     await this.operationQueue.add(
       async () => {

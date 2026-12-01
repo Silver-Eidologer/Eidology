@@ -1,6 +1,6 @@
 import { type FC, useMemo, useState, memo, useEffect, useRef } from 'react';
 import clsx from 'clsx';
-import { moment } from 'obsidian';
+import { moment } from '@/utils/moment';
 import type { VirtuosoHandle } from 'react-virtuoso';
 import { motion, AnimatePresence } from 'framer-motion';
 import { VirtualizedDiff, StaticDiff } from '@/ui/components/shared';
@@ -52,7 +52,7 @@ export const TimelineEvent: FC<TimelineEventProps> = memo(({
     }, [isAutoExpanded, renderMode]);
 
     const timestampText = useMemo(() => {
-        return (moment as any)(event.timestamp).format('MMM D, YYYY h:mm A');
+        return moment(event.timestamp).format('MMM D, YYYY h:mm A');
     }, [event.timestamp]);
 
     const handleToggle = (e: React.MouseEvent) => {

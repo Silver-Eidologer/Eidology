@@ -1,9 +1,9 @@
-import { moment } from 'obsidian';
+import { moment } from '@/utils/moment';
 import type { VersionHistoryEntry as VersionHistoryEntryType } from '@/types';
 import type { TimestampData } from '@/ui/components/HistoryEntry/types';
 
 export function formatTimestamp(timestamp: number | string, useRelativeTimestamps: boolean, _now: number): TimestampData {
-    const m = (moment as any)(timestamp);
+    const m = moment(timestamp);
     if (!m.isValid()) {
         return { timestampText: 'Invalid date', tooltipTimestamp: 'Invalid date' };
     }

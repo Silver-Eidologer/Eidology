@@ -1,4 +1,5 @@
 import { TFile, TFolder, Platform } from 'obsidian';
+import { TRASH_FOLDER_NAME } from '@/utils/trash';
 import type { App } from 'obsidian';
 import type { ManifestManager, PathService, StorageService, EditHistoryManager, PluginEvents, NoteManager } from '@/core';
 import type { CleanupResult } from '@/core/tasks/cleanup-manager/types';
@@ -275,6 +276,9 @@ export class OrphanCleanupOperation {
       
       // Strict Type Check
       if (!(noteDir instanceof TFolder)) continue;
+
+      // The trash holds the history of deleted notes and is never an orphan.
+      if (noteDir.name === TRASH_FOLDER_NAME) continue;
 
       const noteId = noteDir.name;
       

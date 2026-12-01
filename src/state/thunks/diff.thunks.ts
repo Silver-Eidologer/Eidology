@@ -1,4 +1,5 @@
-import { moment, MarkdownView, WorkspaceLeaf, FileView } from 'obsidian';
+import { MarkdownView, WorkspaceLeaf, FileView } from 'obsidian';
+import { moment } from '@/utils/moment';
 import type { AppThunk } from '@/state';
 import { appSlice } from '@/state/appSlice';
 import type { VersionHistoryEntry, DiffTarget, DiffType } from '@/types';
@@ -52,7 +53,7 @@ export const requestDiff = (version1: VersionHistoryEntry): AppThunk => async (d
                 id: version.id,
                 data: version,
                 text: versionLabel,
-                subtext: (moment as any)(version.timestamp).format('LLLL'),
+                subtext: moment(version.timestamp).format('LLLL'),
             };
         } else {
             return {
@@ -184,7 +185,7 @@ export const scrollToLineInEditor = (line: number): AppThunk => (_dispatch, getS
     const app = services.app;
 
     if (state.status !== AppStatus.READY || !state.file) {
-        uiService.showNotice("Cannot scroll: no active note in version control view.", 4000);
+        uiService.showNotice("Cannot scroll: no active note in the Eidology view.", 4000);
         return;
     }
 
@@ -204,7 +205,7 @@ export const scrollToLineInEditor = (line: number): AppThunk => (_dispatch, getS
     // Robustly find the target leaf.
     // 1. Try getMostRecentLeaf() first as it handles sidebar focus correctly.
     let targetLeaf: WorkspaceLeaf | null = null;
-    const recentLeaf = (app.workspace as any).getMostRecentLeaf?.() as WorkspaceLeaf | null;
+    const recentLeaf = app.workspace.getMostRecentLeaf();
     
     if (recentLeaf?.view instanceof FileView && recentLeaf.view.file?.path === filePath) {
         targetLeaf = recentLeaf;

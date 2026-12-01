@@ -22,8 +22,6 @@ export type {
   SaveVersionOptions,
   SaveVersionResult,
   UpdateVersionDetails,
-  CreateDeviationParams,
-  CreateDeviationFromContentParams,
   RestoreVersionParams,
   DeleteVersionParams,
   BranchState,

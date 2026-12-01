@@ -167,7 +167,7 @@ export const ActionBar: FC = () => {
     useEffect(() => {
         if (isSearchActive) {
             if (document.activeElement !== searchInputRef.current) {
-                const timer = setTimeout(() => searchInputRef.current?.focus(), 100);
+                const timer = setTimeout(() => searchInputRef.current?.focus({ preventScroll: true }), 100);
                 return () => clearTimeout(timer);
             }
         } else {

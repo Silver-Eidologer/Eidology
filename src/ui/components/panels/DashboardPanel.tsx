@@ -3,7 +3,7 @@ import HeatMap from '@uiw/react-heat-map';
 import { useAppDispatch, useAppSelector, useObsidianComponent } from '@/ui/hooks';
 import { appSlice } from '@/state/appSlice';
 import { useGetVersionHistoryQuery, useGetEditHistoryQuery } from '@/state/apis/history.api';
-import { moment } from 'obsidian';
+import { moment } from '@/utils/moment';
 
 // Define granular color scale for heatmap
 const PANEL_COLORS = {
@@ -48,7 +48,7 @@ export const DashboardPanel: React.FC = () => {
 
         source.forEach((entry) => {
             // Cast moment to any to bypass TS call signature error common in Obsidian plugins
-            const date = (moment as any)(entry.timestamp).format('YYYY/MM/DD');
+            const date = moment(entry.timestamp).format('YYYY/MM/DD');
             counts[date] = (counts[date] || 0) + 1;
         });
 
@@ -58,10 +58,10 @@ export const DashboardPanel: React.FC = () => {
     // Calculate start date (current month + previous 2 months = 3 months total)
     const startDate = useMemo(() => {
         // Cast moment to any to bypass TS call signature error
-        return (moment as any)().subtract(2, 'months').startOf('month').toDate();
+        return moment().subtract(2, 'months').startOf('month').toDate();
     }, []);
     
-    const endDate = useMemo(() => (moment as any)().endOf('day').toDate(), []);
+    const endDate = useMemo(() => moment().endOf('day').toDate(), []);
 
     // Close on click outside logic
     useEffect(() => {

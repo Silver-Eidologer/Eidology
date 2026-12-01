@@ -9,6 +9,7 @@ import {
   type Diff,
 } from '@sanity/diff-match-patch';
 import type { DiffType as ConsumerDiffType, Change } from '@/types';
+import { toExactArrayBuffer } from '@/utils/buffer';
 
 /**
  * Optimized Diff Worker using @sanity/diff-match-patch
@@ -479,7 +480,7 @@ const diffEngine = {
     // 5. Serialize and Transfer
     const json = JSON.stringify(lineChanges);
     const uint8Array = toUint8Array(json);
-    const buffer = uint8Array.buffer.slice(0) as ArrayBuffer;
+    const buffer = toExactArrayBuffer(uint8Array);
 
     return transfer(buffer, [buffer]);
   },

@@ -190,7 +190,7 @@ export class DiffService {
                 return result;
             }
         } catch {
-            // Unified diff parsing failed
+            // The patch is not a valid unified diff; the next strategy is tried.
         }
 
         // =========================================================================
@@ -238,7 +238,7 @@ export class DiffService {
             const patches = parsePatch(patch);
             if (patches && patches.length > 0) return true;
         } catch {
-            // Ignore parsing errors
+            // The patch is not in this format; the next format is checked.
         }
 
         // Check legacy unified diff format
@@ -272,7 +272,7 @@ export class DiffService {
                 }
             }
         } catch {
-            // Ignore errors
+            // Applying the patch in this format failed; the fallback strategy below is used.
         }
 
         // Strategy 2: Fallback

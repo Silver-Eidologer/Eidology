@@ -40,7 +40,7 @@ export const ErrorDisplay: FC<ErrorDisplayProps> = ({ error }) => {
                 <p className="v-meta-label v-retry-message">Retrying automatically...</p>
                 <button
                     className="mod-cta"
-                    aria-label="Retry initializing the version control view"
+                    aria-label="Retry initializing the Eidology view"
                     onClick={handleRetry}
                 >
                     Retry Now

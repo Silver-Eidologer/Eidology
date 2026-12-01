@@ -6,6 +6,11 @@ import type { VersionControlSettings, HistorySettings } from '@/types';
  * Uses Immer to ensure immutability during merge operations.
  */
 
+/** Copy of `update` without the keys whose value is `undefined`, so they cannot erase stored values. */
+function definedEntries<T extends object>(update: T): Partial<T> {
+    return Object.fromEntries(Object.entries(update).filter(([, value]) => value !== undefined)) as Partial<T>;
+}
+
 /**
  * Merges global settings with a settings update.
  *
@@ -34,7 +39,7 @@ export function mergeVersionHistorySettings(
     settingsUpdate: Partial<HistorySettings>
 ): HistorySettings {
     return produce(versionSettings, (draft) => {
-        Object.assign(draft, settingsUpdate);
+        Object.assign(draft, definedEntries(settingsUpdate));
     });
 }
 
@@ -50,7 +55,7 @@ export function mergeEditHistorySettings(
     settingsUpdate: Partial<HistorySettings>
 ): HistorySettings {
     return produce(editSettings, (draft) => {
-        Object.assign(draft, settingsUpdate);
+        Object.assign(draft, definedEntries(settingsUpdate));
     });
 }
 

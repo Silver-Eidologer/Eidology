@@ -5,6 +5,7 @@
  */
 
 export * from './save-version.thunk';
+export * from './save-version-prompt.thunk';
 export * from './auto-save.thunk';
 export * from './update-version.thunk';
 export * from './restore-version.thunk';

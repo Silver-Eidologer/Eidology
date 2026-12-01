@@ -58,18 +58,6 @@ export class VersionValidator {
   }
 
   /**
-   * Validates deviation creation parameters
-   */
-  static validateDeviationParams(
-    noteId: string | null | undefined,
-    versionId?: string | null
-  ): void {
-    if (!noteId || (versionId !== undefined && !versionId)) {
-      throw new Error('Invalid parameters for creating deviation.');
-    }
-  }
-
-  /**
    * Validates branch deletion parameters
    */
   static validateBranchDeletion(

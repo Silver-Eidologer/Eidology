@@ -24,7 +24,7 @@ export class VersionControlView extends ItemView {
     }
 
     override getDisplayText(): string {
-        return "Version control";
+        return "Eidology";
     }
 
     override async onOpen(): Promise<void> {
@@ -62,7 +62,7 @@ export class VersionControlView extends ItemView {
         } catch (e) {
             console.error("Version Control: React Mount Error", e);
             container.createEl("div", { 
-                text: "Failed to load version control view. Check console.",
+                text: "Failed to load the Eidology view. Check console.",
                 cls: "version-control-error"
             });
         }
@@ -83,10 +83,7 @@ export class VersionControlView extends ItemView {
 
         // Guarded Redux cleanup
         if (this.store) {
-            const state = this.store.getState();
-            if (state.app.panel?.type !== "changelog") {
-                this.store.dispatch(appSlice.actions.closePanel());
-            }
+            this.store.dispatch(appSlice.actions.closePanel());
             this.store.dispatch(appSlice.actions.clearDiffRequest());
             this.store.dispatch(appSlice.actions.toggleSearch(false));
         }

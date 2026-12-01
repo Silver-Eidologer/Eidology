@@ -1,5 +1,4 @@
-import { TFolder, TFile } from 'obsidian';
-import type { AppThunk, Services } from '@/state';
+import type { AppThunk } from '@/state';
 import { appSlice } from '@/state';
 import type { VersionHistoryEntry, ViewMode } from '@/types';
 import { AppStatus, type ActionItem, type SortOrder, type SortProperty, type SortDirection } from '@/state';
@@ -13,19 +12,6 @@ import { historyApi } from '@/state/apis/history.api';
 /**
  * Thunks related to UI interactions, such as opening panels, tabs, and modals.
  */
-
-const updateVersionInSettings = async (services: Services): Promise<void> => {
-    try {
-        const plugin = services.plugin;
-        const currentPluginVersion = plugin.manifest.version;
-        if (plugin.settings.version !== currentPluginVersion) {
-            plugin.settings.version = currentPluginVersion;
-            await plugin.saveSettings();
-        }
-    } catch (error) {
-        console.error("Version Control: Failed to save updated version to settings.", error);
-    }
-};
 
 let lastToggleTime = 0;
 
@@ -103,110 +89,6 @@ export const toggleViewMode = (): AppThunk => async (dispatch, getState, service
             services.backgroundTaskManager.syncWatchMode();
         }
     }
-};
-
-export const showChangelogPanel = (options: { forceRefresh?: boolean; isManualRequest?: boolean } = {}): AppThunk => async (dispatch, getState, services) => {
-    if (shouldAbort(services, getState)) return;
-    
-    const { isManualRequest = true } = options;
-    const plugin = services.plugin;
-    const currentState = getState().app;
-
-    if (!isManualRequest) {
-        const isViewStable = currentState.status === AppStatus.INITIALIZING || currentState.status === AppStatus.READY || currentState.status === AppStatus.PLACEHOLDER || currentState.status === AppStatus.LOADING;
-        const isPanelAvailable = !currentState.panel || currentState.panel.type === 'changelog';
-        if (!isViewStable || !isPanelAvailable) {
-            plugin.queuedChangelogRequest = { forceRefresh: options.forceRefresh ?? false, isManualRequest: false };
-            return;
-        }
-    }
-
-    plugin.queuedChangelogRequest = null;
-
-    if (isManualRequest && currentState.panel) {
-        dispatch(appSlice.actions.closePanel());
-    }
-
-    dispatch(appSlice.actions.openPanel({ type: 'changelog' }));
-    
-    await updateVersionInSettings(services);
-};
-
-export const processQueuedChangelogRequest = (): AppThunk => (dispatch, _getState, services) => {
-    if (shouldAbort(services, _getState)) return;
-    const plugin = services.plugin;
-
-    const request = plugin.queuedChangelogRequest;
-    if (request) {
-        plugin.queuedChangelogRequest = null; 
-        dispatch(showChangelogPanel(request));
-    }
-};
-
-export const createDeviation = (version: VersionHistoryEntry): AppThunk => async (dispatch, getState, services) => {
-    if (shouldAbort(services, getState)) return;
-    const uiService = services.uiService;
-    const app = services.app;
-    const initialState = getState().app;
-    if (initialState.isRenaming) {
-        uiService.showNotice("Cannot create deviation while database is being renamed.");
-        return;
-    }
-    if (initialState.status !== AppStatus.READY || !initialState.noteId || initialState.noteId !== version.noteId) {
-        uiService.showNotice("VC: Cannot create a deviation from this version/edit because the note context changed.");
-        return;
-    }
-    
-    const folders = app.vault.getAllFolders();
-    const items: ActionItem<TFolder>[] = folders.map(folder => ({
-        id: folder.path,
-        data: folder,
-        text: folder.isRoot() ? "/" : folder.path,
-    }));
-
-    const onChooseAction = (selectedFolder: TFolder): AppThunk => async (dispatch, getState, services) => {
-        if (shouldAbort(services, getState)) return;
-        const versionManager = services.versionManager;
-        const editHistoryManager = services.editHistoryManager;
-        
-        dispatch(appSlice.actions.closePanel());
-
-        // Race Check: Ensure context matches after panel close and before async ops
-        if (shouldAbort(services, getState, { noteId: version.noteId, status: AppStatus.READY })) {
-            uiService.showNotice("VC: Deviation cancelled because the note context changed during folder selection.");
-            return;
-        }
-        
-        try {
-            let newFile: TFile | null = null;
-            const viewMode = getState().app.viewMode;
-
-            if (viewMode === 'versions') {
-                newFile = await versionManager.createDeviation(version.noteId, version.id, selectedFolder);
-            } else {
-                const content = await editHistoryManager.getEditContent(version.noteId, version.id);
-                if (!content) throw new Error("Could not load edit content.");
-                const suffix = `(from Edit #${version.versionNumber})`;
-                newFile = await versionManager.createDeviationFromContent(version.noteId, content, selectedFolder, suffix);
-            }
-
-            if (newFile) {
-                uiService.showNotice(`Created new note "${newFile.basename}"...`, 5000);
-                await app.workspace.getLeaf(true).openFile(newFile);
-            }
-        } catch (error) {
-            console.error("Version Control: Error creating deviation.", error);
-            uiService.showNotice("VC: Failed to create a new note from this version/edit. Check the console for details.");
-        }
-    };
-
-    dispatch(appSlice.actions.openPanel({
-        type: 'action',
-        title: 'Create new note in...',
-        items,
-        onChooseAction,
-        showFilter: true,
-    }));
 };
 
 export const showVersionContextMenu = (version: VersionHistoryEntry): AppThunk => (dispatch, getState, services) => {

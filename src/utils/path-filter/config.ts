@@ -26,7 +26,10 @@ export const PATH_TRAVERSAL_PATTERNS = [
     /\\\\\.\.\\/     // \\..\\ in UNC paths
 ] as const;
 
-/** Dangerous regex patterns that could cause ReDoS */
+/**
+ * Regex constructs that the filter discards. A pattern matching any entry of
+ * `DANGEROUS_REGEX_PATTERNS` is never compiled, so it never excludes anything.
+ */
 export const DANGEROUS_REGEX_PATTERNS = [
     /\(\?=[^)]*\)/,     // Lookahead with quantifiers
     /\(\?!.*\*.*\)/,    // Negative lookahead with wildcards
@@ -41,3 +44,8 @@ export const RESERVED_NAMES = new Set([
     'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9',
     '.', '..', '...'
 ]);
+
+/** Plain-language list of the constructs matched by `DANGEROUS_REGEX_PATTERNS`. Keep in step with that list. */
+export const UNSUPPORTED_CONSTRUCTS_DESCRIPTION =
+    "lookahead \"(?=...)\", negative lookahead with \"*\" \"(?!...*...)\", two or more consecutive \"*\", " +
+    "repeated non-capturing groups \"(?:...){2,}\" and Unicode property escapes \"\\p{...}\"";

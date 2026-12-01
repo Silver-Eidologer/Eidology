@@ -86,7 +86,7 @@ export class ManifestManager {
 
     public async createNoteEntry(noteId: string, notePath: string): Promise<NoteManifest> {
         if (!noteId || !notePath) {
-            throw new Error("VC: Invalid noteId or notePath for createNoteEntry.");
+            throw new Error("Eidology: Invalid noteId or notePath for createNoteEntry.");
         }
 
         const noteDbPath = this.pathService.getNoteDbPath(noteId);
@@ -151,6 +151,28 @@ export class ManifestManager {
             console.error(`VC: Failed to complete deletion for note entry ID ${noteId}`, error);
             throw new Error(`Failed to delete version history for a note. The operation may be incomplete.`);
         }
+    }
+
+    /**
+     * Removes a note from the central manifest without touching its folder.
+     * Used when the folder is moved to the trash instead of being deleted.
+     */
+    public async detachNoteEntry(noteId: string): Promise<void> {
+        await this.centralManifestRepo.removeNoteEntry(noteId);
+        this.noteManifestRepo.invalidateCache(noteId);
+    }
+
+    /**
+     * Registers a note whose folder already exists in the database, such as one restored from
+     * the trash. Adds the central manifest entry and sets the note path in the note manifest.
+     */
+    public async attachExistingNote(noteId: string, notePath: string): Promise<void> {
+        this.noteManifestRepo.invalidateCache(noteId);
+        await this.centralManifestRepo.addNoteEntry(noteId, notePath, this.pathService.getNoteManifestPath(noteId));
+        await this.noteManifestRepo.update(noteId, (manifest) => {
+            manifest.notePath = notePath;
+            manifest.lastModified = new Date().toISOString();
+        });
     }
 
     public async updateNotePath(noteId: string, newPath: string): Promise<void> {

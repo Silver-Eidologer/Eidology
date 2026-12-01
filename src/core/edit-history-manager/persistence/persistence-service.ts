@@ -1,4 +1,4 @@
-import { App } from 'obsidian';
+import { App, Notice } from 'obsidian';
 import { transfer } from 'comlink';
 import type { PathService } from '@/core';
 import type VersionControlPlugin from '@/main';
@@ -7,6 +7,7 @@ import { EditHistoryError } from '../infrastructure/error';
 import { withRetry } from '../infrastructure/retry';
 import type { WorkerClient } from '../infrastructure/worker-client';
 import type { ScheduledWrite } from '../types';
+import { CONFLICTS_FOLDER, partitionBranchFiles, uniqueConflictFileName } from './branch-files';
 
 const SAVE_DEBOUNCE_MS = 5000;
 const MAX_RETRY_ATTEMPTS = 5;
@@ -121,28 +122,22 @@ export class PersistenceService {
             }
         } else {
             // Trust filename timestamp
-            ts = parseInt(match[1], 10);
+            ts = parseInt(match[1] ?? '0', 10);
         }
         
         branchFiles.push({ path: filePath, timestamp: ts, isLegacyName: isLegacy });
     }
 
-    // Sort descending by timestamp
-    branchFiles.sort((a, b) => b.timestamp - a.timestamp);
+    const { newest: newestFile, superseded } = partitionBranchFiles(branchFiles);
 
-    const newestFile = branchFiles[0];
-    const filesToDelete = branchFiles.slice(1);
-
-    // 6. Cleanup Conflict Files
-    // If we have multiple files, delete the older ones immediately to enforce single source of truth
-    if (filesToDelete.length > 0) {
-        console.log(`VC: Found ${vctrlFiles.length} branch files. Cleaning up ${filesToDelete.length} obsolete files.`);
-        for (const file of filesToDelete) {
-            try {
-                await this.app.vault.adapter.remove(file.path);
-            } catch (e) {
-                console.warn(`VC: Failed to delete obsolete branch file: ${file.path}`, e);
-            }
+    // 6. Quarantine superseded files
+    // Files other than the newest are moved to the `conflicts` subfolder of the branch folder
+    // instead of being deleted. Listing the branch folder returns only its direct files, so
+    // quarantined files are not read again.
+    if (superseded.length > 0) {
+        const moved = await this.quarantineSupersededFiles(branchPath, superseded.map(file => file.path));
+        if (moved > 0) {
+            new Notice(`Eidology: ${moved} conflicting edit-history file(s) of branch "${branchName}" were moved to "${branchPath}/${CONFLICTS_FOLDER}".`, 10000);
         }
     }
 
@@ -182,6 +177,44 @@ export class PersistenceService {
     } else {
         // Timestamps are close enough; assume synced.
     }
+  }
+
+  /**
+   * Moves files into the `conflicts` subfolder of a branch folder.
+   * A file that cannot be moved stays in place. Nothing is deleted.
+   *
+   * @returns Number of files moved.
+   */
+  private async quarantineSupersededFiles(branchPath: string, filePaths: string[]): Promise<number> {
+    const adapter = this.app.vault.adapter;
+    const conflictsPath = `${branchPath}/${CONFLICTS_FOLDER}`;
+    const taken = new Set<string>();
+    let moved = 0;
+
+    try {
+        if (await adapter.exists(conflictsPath)) {
+            const listing = await adapter.list(conflictsPath);
+            for (const existing of listing.files) taken.add(existing.split('/').pop() ?? '');
+        } else {
+            await adapter.mkdir(conflictsPath);
+        }
+    } catch (e) {
+        console.warn(`VC: Could not prepare conflicts folder ${conflictsPath}; superseded files stay in place.`, e);
+        return 0;
+    }
+
+    for (const filePath of filePaths) {
+        const originalName = filePath.split('/').pop() ?? '';
+        const targetName = uniqueConflictFileName(originalName, taken);
+        try {
+            await adapter.rename(filePath, `${conflictsPath}/${targetName}`);
+            taken.add(targetName);
+            moved++;
+        } catch (e) {
+            console.warn(`VC: Failed to move superseded branch file to quarantine: ${filePath}`, e);
+        }
+    }
+    return moved;
   }
 
   private async persistBranchToDiskInternal(write: ScheduledWrite): Promise<void> {

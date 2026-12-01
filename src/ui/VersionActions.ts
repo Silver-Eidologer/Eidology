@@ -42,13 +42,6 @@ export const versionActions: VersionActionConfig[] = [
         actionHandler: (version, store) => store.dispatch(thunks.requestEditVersion(version)),
     },
     {
-        id: 'deviation',
-        title: 'Create new note from version',
-        icon: 'git-branch', 
-        tooltip: 'Create a new note using this version\'s content',
-        actionHandler: (version, store) => store.dispatch(thunks.createDeviation(version)),
-    },
-    {
         id: 'export-single',
         title: 'Export this version',
         icon: 'download',

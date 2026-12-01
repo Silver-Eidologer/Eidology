@@ -116,7 +116,7 @@ export const DiffPanel: FC<DiffPanelProps> = ({ panelState }) => {
 
     useEffect(() => {
         if (diffChanges) {
-            const transformedChanges = transformDiffChanges(diffChanges) as any;
+            const transformedChanges = transformDiffChanges(diffChanges);
             setLines(processLineChanges(transformedChanges, diffType));
         } else {
             setLines([]);
@@ -273,7 +273,7 @@ export const DiffPanel: FC<DiffPanelProps> = ({ panelState }) => {
     }, [dispatch, diffType]);
 
     const v1Label = version1.name ? `"${version1.name}" (V${version1.versionNumber})` : `Version ${version1.versionNumber}`;
-    const v2Label = version2.id === 'current' ? 'Current note state' : `Version ${(version2 as any).versionNumber}`;
+    const v2Label = version2.id === 'current' || !('versionNumber' in version2) ? 'Current note state' : `Version ${version2.versionNumber}`;
     const isWindowMode = renderMode === 'window';
 
     const isBusy = isLoading || isFetching;

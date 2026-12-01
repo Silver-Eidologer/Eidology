@@ -53,8 +53,9 @@ export function reconstructContent(
     // Empty frontmatter block
     content = `${FRONTMATTER_START}\n${metadata.endDelimiter}`;
   } else {
-    // Normalize yaml content
-    let normalized = yamlContent.trim();
+    // Trailing line breaks are kept: they belong to the value of a last block scalar
+    // written with keep chomping (`|+`).
+    let normalized = yamlContent;
     if (!normalized.endsWith('\n')) {
       normalized += '\n';
     }

@@ -2,11 +2,9 @@ import esbuild from "esbuild";
 import process from "process";
 import fs from "fs";
 import path from "path";
-import { exec } from "child_process";
-import { promisify } from "util";
+import { fileURLToPath } from "url";
 
-const execAsync = promisify(exec);
-const __dirname = path.dirname(new URL(import.meta.url).pathname);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Plugin to resolve @/ path alias to src/
 const aliasPlugin = {
@@ -209,37 +207,9 @@ async function createBuildOptions() {
   return buildOptions;
 }
 
-// Function to run tsc --noEmit and log errors without halting build
-async function typeCheck() {
-  try {
-    const { stdout, stderr } = await execAsync("npx tsc --noEmit --skipLibCheck true");
-    
-    if (stdout.trim() || stderr.trim()) {
-      console.error("TypeScript type errors detected:");
-      if (stdout.trim()) console.error(stdout);
-      if (stderr.trim()) console.error(stderr);
-      console.error("\n⚠️  Type errors found, but continuing with build...");
-    } else {
-      console.log("✓ Type check passed");
-    }
-  } catch (error) {
-    if (error.stdout || error.stderr) {
-      console.error("TypeScript type errors detected:");
-      if (error.stdout.trim()) console.error(error.stdout);
-      if (error.stderr.trim()) console.error(error.stderr);
-      console.error("\n⚠️  Type errors found, but continuing with build...");
-    } else {
-      console.error("TypeScript check failed:", error.message);
-    }
-  }
-}
-
 // Main build execution
 async function runBuild() {
   console.log(`Building in ${isDevelopment ? "development" : "production"} mode...`);
-  
-  // Run type check first and WAIT for it to complete before starting build
-  await typeCheck();
   
   const options = await createBuildOptions();
   

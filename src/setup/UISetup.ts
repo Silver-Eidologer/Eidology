@@ -18,7 +18,7 @@ export function registerViews(plugin: Plugin, store: AppStore): void {
  * Adds ribbon icon with modern click handler pattern.
  */
 export function addRibbonIcon(plugin: Plugin, store: AppStore): void {
-    plugin.addRibbonIcon('history', 'Open version control', (_evt: MouseEvent) => {
+    plugin.addRibbonIcon('history', 'Open Eidology', (_evt: MouseEvent) => {
         activateViewAndDispatch(plugin, store);
     });
 }
@@ -29,7 +29,7 @@ export function addRibbonIcon(plugin: Plugin, store: AppStore): void {
 export function registerCommands(plugin: Plugin, store: AppStore): void {
     plugin.addCommand({
         id: 'open-version-control-view',
-        name: 'Open version control view',
+        name: 'Open view',
         callback: () => activateViewAndDispatch(plugin, store),
     });
 
@@ -40,7 +40,7 @@ export function registerCommands(plugin: Plugin, store: AppStore): void {
             const activeFile = plugin.app.workspace.getActiveFile();
             if (isValidNoteFile(activeFile)) {
                 if (!checking) {
-                    store.dispatch(thunks.saveNewVersion({}));
+                    store.dispatch(thunks.saveNewVersionWithPrompt());
                 }
                 return true;
             }
@@ -61,6 +61,12 @@ export function registerCommands(plugin: Plugin, store: AppStore): void {
             }
             return false;
         }
+    });
+
+    plugin.addCommand({
+        id: 'restore-deleted-note-history',
+        name: 'Restore deleted note history',
+        callback: () => store.dispatch(thunks.showTrash()),
     });
 
     plugin.addCommand({
@@ -86,12 +92,12 @@ function isValidNoteFile(file: TFile | null): file is TFile {
  * - Enhanced error boundaries and typing
  */
 async function activateViewAndDispatch(
-    plugin: Plugin, 
+    plugin: Plugin,
     store: AppStore
 ): Promise<void> {
     // Determine context leaf from most recent FileView (modern pattern)
     const contextLeaf = getContextLeaf(plugin.app.workspace);
-    
+
     // Defer initialization until layout is fully ready to prevent race conditions
     plugin.app.workspace.onLayoutReady(() => {
         store.dispatch(thunks.initializeView(contextLeaf || undefined));
@@ -112,15 +118,15 @@ async function activateViewAndDispatch(
     // Create new leaf following platform-aware patterns
     const newLeaf = await createTargetLeaf(plugin.app.workspace, targetDocument);
     if (newLeaf) {
-        await newLeaf.setViewState({ 
-            type: VIEW_TYPE_VERSION_CONTROL, 
-            active: true 
+        await newLeaf.setViewState({
+            type: VIEW_TYPE_VERSION_CONTROL,
+            active: true
         });
         plugin.app.workspace.revealLeaf(newLeaf);
     } else {
         console.error('Version Control: Failed to create leaf');
         store.dispatch(thunks.showNotice(
-            'Error: Could not open version control view. Please try again.', 
+            'Error: Could not open the Eidology view. Please try again.',
             5000
         ));
     }
@@ -134,7 +140,7 @@ function getContextLeaf(workspace: any): WorkspaceLeaf | null {
     if (recentLeaf?.view instanceof FileView) {
         return recentLeaf;
     }
-    
+
     const activeView = workspace.getActiveViewOfType(FileView);
     return activeView?.leaf ?? null;
 }
@@ -160,7 +166,7 @@ async function createTargetLeaf(workspace: any, targetDocument: Document): Promi
         const splitLeaf = workspace.getLeaf('split', 'vertical');
         if (splitLeaf) return splitLeaf;
     }
-    
+
     // Universal fallback: new tab
     return workspace.getLeaf(true);
 }

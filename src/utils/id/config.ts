@@ -85,14 +85,14 @@ export const FILE_EXTENSION_HANDLING = {
  */
 export const VALIDATION = {
     ERRORS: {
-        SETTINGS_REQUIRED: 'Version Control: Settings parameter is required and cannot be null or undefined',
-        FILE_REQUIRED: 'Version Control: File parameter is required and cannot be null or undefined',
-        VERSION_NUM_INVALID: 'Version Control: versionNum must be a positive integer',
-        CRYPTO_UNAVAILABLE: "Version Control: Global 'crypto' object is not available or malformed. Cannot generate secure unique IDs.",
-        CRYPTO_RANDOM_UUID_INVALID: "Version Control: 'crypto.randomUUID' is not a function. Cannot generate secure unique IDs.",
-        CRYPTO_INVOCATION_FAILED: "Version Control: Invocation of 'crypto.randomUUID()' failed: ",
-        CRYPTO_RESULT_INVALID: "Version Control: 'crypto.randomUUID()' returned invalid or empty result.",
-        CRYPTO_FORMAT_INVALID: "Version Control: Generated ID does not conform to UUID v4 format."
+        SETTINGS_REQUIRED: 'Eidology: Settings parameter is required and cannot be null or undefined',
+        FILE_REQUIRED: 'Eidology: File parameter is required and cannot be null or undefined',
+        VERSION_NUM_INVALID: 'Eidology: versionNum must be a positive integer',
+        CRYPTO_UNAVAILABLE: "Eidology: Global 'crypto' object is not available or malformed. Cannot generate secure unique IDs.",
+        CRYPTO_RANDOM_UUID_INVALID: "Eidology: 'crypto.randomUUID' is not a function. Cannot generate secure unique IDs.",
+        CRYPTO_INVOCATION_FAILED: "Eidology: Invocation of 'crypto.randomUUID()' failed: ",
+        CRYPTO_RESULT_INVALID: "Eidology: 'crypto.randomUUID()' returned invalid or empty result.",
+        CRYPTO_FORMAT_INVALID: "Eidology: Generated ID does not conform to UUID v4 format."
     },
     REGEX: {
         // Strict validation regex with anchors

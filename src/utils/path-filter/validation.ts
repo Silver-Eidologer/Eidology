@@ -9,6 +9,7 @@ import {
     MAX_PATTERN_LENGTH,
     MAX_PATH_LENGTH,
     DANGEROUS_REGEX_PATTERNS,
+    UNSUPPORTED_CONSTRUCTS_DESCRIPTION,
     PATH_TRAVERSAL_PATTERNS,
     RESERVED_NAMES
 } from '@/utils/path-filter/config';
@@ -47,7 +48,7 @@ export function validatePattern(pattern: unknown): ValidationResult<string> {
         if (dangerousPattern.test(trimmed)) {
             return {
                 isValid: false,
-                error: 'Pattern contains potentially dangerous regex constructs',
+                error: `Pattern uses an unsupported construct (${UNSUPPORTED_CONSTRUCTS_DESCRIPTION})`,
                 sanitized: trimmed
             };
         }

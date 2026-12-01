@@ -19,6 +19,7 @@ export {
     renameDatabasePath,
     toggleGlobalSettings,
     updateSettings,
+    updateGlobalDefaults,
     requestExportAllVersions,
     exportAllVersions,
     requestExportSingleVersion,

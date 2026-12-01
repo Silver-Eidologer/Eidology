@@ -10,3 +10,4 @@
 export * from './error-handler';
 export * from './state-updater';
 export * from './notification-helper';
+export * from './detail-prompts';

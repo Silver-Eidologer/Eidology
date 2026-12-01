@@ -53,12 +53,6 @@
     text-overflow: ellipsis;
 }
 
-.v-settings-badge {
-    height: 20px;
-    display: block;
-    flex-shrink: 0;
-}
-
 .v-settings-panel-content-wrapper {
     flex-grow: 1;
     width: 100%;
@@ -456,30 +450,6 @@
     width: 100%;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
     box-sizing: border-box;
-}
-
-/* --- Settings Tab Navigation --- */
-.v-settings-tab-header {
-    margin-bottom: var(--size-4-4);
-    padding-bottom: var(--size-4-2);
-    border-bottom: 1px solid var(--background-modifier-border);
-}
-
-.v-settings-nav-button {
-    display: flex;
-    align-items: center;
-    gap: var(--size-4-2);
-    padding: var(--size-4-2) var(--size-4-3);
-    background-color: var(--background-secondary);
-    border: 1px solid var(--background-modifier-border);
-    border-radius: var(--radius-m);
-    cursor: pointer;
-    font-weight: var(--font-medium);
-    transition: all 0.2s ease;
-}
-
-.v-settings-nav-button:hover {
-    background-color: var(--background-modifier-hover);
 }
 
 /* --- Dropdown Menu Styles --- */

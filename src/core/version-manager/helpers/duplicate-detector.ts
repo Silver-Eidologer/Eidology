@@ -1,5 +1,5 @@
 import { diffLines } from 'diff';
-import type { VersionControlSettings } from '@/types';
+import type { HistorySettings, VersionControlSettings } from '@/types';
 
 /**
  * Detects duplicate versions and minimal changes
@@ -22,14 +22,13 @@ export class DuplicateDetector {
     latestContent: string | null,
     newContent: string,
     isAuto: boolean,
-    settings: VersionControlSettings
+    settings: VersionControlSettings & Partial<Pick<HistorySettings, 'enableMinLinesChangedCheck' | 'minLinesChanged'>>
   ): boolean {
     if (!isAuto || latestContent === null) {
       return false;
     }
 
-    const settingsWithMinLines = settings as any;
-    if (!settingsWithMinLines.enableMinLinesChangedCheck) {
+    if (!settings.enableMinLinesChangedCheck) {
       return false;
     }
 
@@ -42,6 +41,6 @@ export class DuplicateDetector {
       }
     }
 
-    return changedLines < settingsWithMinLines.minLinesChanged;
+    return changedLines < (settings.minLinesChanged ?? 0);
   }
 }

@@ -1,4 +1,5 @@
-import { MarkdownRenderer, moment } from 'obsidian';
+import { MarkdownRenderer } from 'obsidian';
+import { moment } from '@/utils/moment';
 import { type FC, useCallback, useState, useRef, useLayoutEffect, useEffect, useMemo } from 'react';
 import type { VirtuosoHandle } from 'react-virtuoso';
 import { useAppSelector } from '@/ui/hooks';
@@ -111,7 +112,7 @@ export const PreviewPanel: FC<PreviewPanelProps> = ({ panelState }) => {
                 <div className="v-preview-panel-content">
                     <div className={clsx("v-panel-header", { 'is-searching': search.isSearchActive })}>
                         <div className="v-panel-header-content">
-                            <h3 title={`Timestamp: ${(moment as any)(version.timestamp).format("LLLL")} | Size: ${version.size} bytes`}>
+                            <h3 title={`Timestamp: ${moment(version.timestamp).format("LLLL")} | Size: ${version.size} bytes`}>
                                 {versionLabel}
                             </h3>
                             <div className="v-panel-header-actions">

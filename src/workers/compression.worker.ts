@@ -2,6 +2,7 @@
 
 import { expose, transfer } from 'comlink';
 import { gzipSync, gunzipSync, zipSync, strToU8, strFromU8 } from 'fflate';
+import { toExactArrayBuffer } from '@/utils/buffer';
 
 /**
  * Compression Worker
@@ -29,10 +30,11 @@ function toUint8Array(content: string | ArrayBuffer): Uint8Array {
 
 /**
  * Creates a transferable ArrayBuffer from Uint8Array.
- * Uses .slice(0) to create a copy that can be transferred.
+ * Copies exactly the bytes of the view, so the result can be transferred.
  */
 function createTransferableBuffer(uint8Array: Uint8Array): ArrayBuffer {
-    return transfer(uint8Array.buffer.slice(0) as ArrayBuffer, [uint8Array.buffer.slice(0) as ArrayBuffer]);
+    const buffer = toExactArrayBuffer(uint8Array);
+    return transfer(buffer, [buffer]);
 }
 
 const api = {

@@ -1,7 +1,5 @@
 import { memo, useCallback } from 'react';
-import { isEqual } from 'es-toolkit';
-import { useAppDispatch, useAppSelector } from '@/ui/hooks';
-import { thunks } from '@/state';
+import { useHistorySetting, useSettingsViewMode, useUpdateHistorySettings } from '@/ui/components/settings/SettingsScope';
 import type { HistorySettings, ViewMode } from '@/types';
 import { SettingComponent } from '@/ui/components';
 
@@ -21,20 +19,18 @@ const resolveText = (text: TextResolver, mode: ViewMode) =>
 
 const createTextStatSetting = (config: TextStatSettingConfig) =>
     memo(({ disabled }: { disabled: boolean }) => {
-        const dispatch = useAppDispatch();
-        const { isEnabled, includeSyntax, viewMode } = useAppSelector(state => ({
-            isEnabled: !!state.app.effectiveSettings[config.enableKey],
-            includeSyntax: !!state.app.effectiveSettings[config.includeSyntaxKey],
-            viewMode: state.app.viewMode,
-        }), isEqual);
+        const updateSettings = useUpdateHistorySettings();
+        const viewMode = useSettingsViewMode();
+        const isEnabled = !!useHistorySetting(config.enableKey);
+        const includeSyntax = !!useHistorySetting(config.includeSyntaxKey);
 
         const handleEnableToggle = useCallback((val: boolean) => {
-            dispatch(thunks.updateSettings({ [config.enableKey]: val } as Partial<HistorySettings>));
-        }, [dispatch, config.enableKey]);
+            updateSettings({ [config.enableKey]: val } as Partial<HistorySettings>);
+        }, [updateSettings, config.enableKey]);
 
         const handleSyntaxToggle = useCallback((val: boolean) => {
-            dispatch(thunks.updateSettings({ [config.includeSyntaxKey]: val } as Partial<HistorySettings>));
-        }, [dispatch, config.includeSyntaxKey]);
+            updateSettings({ [config.includeSyntaxKey]: val } as Partial<HistorySettings>);
+        }, [updateSettings, config.includeSyntaxKey]);
 
         const resolvedEnableName = resolveText(config.enableName, viewMode);
         const resolvedEnableDesc = resolveText(config.enableDesc, viewMode);

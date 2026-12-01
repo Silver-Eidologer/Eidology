@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS } from '@/constants';
 import { loadEffectiveSettingsForNote } from './thunks/core.thunks';
 import { saveNewVersion } from './thunks/version/thunks/save-version.thunk';
 import { saveNewEdit } from './thunks/edit-history/thunks/save-edit.thunk';
+import { isShownInView } from './utils/auto-save-target';
 
 const initialState: AppState = getInitialState(DEFAULT_SETTINGS);
 
@@ -81,9 +82,7 @@ export const appSlice = createSlice({
                  state.contextVersion += 1;
                  state.effectiveSettings = { ...DEFAULT_SETTINGS.versionHistorySettings, isGlobal: true };
 
-                 if (state.panel?.type !== 'changelog') {
-                     state.panel = null;
-                 }
+                 state.panel = null;
 
                  if (!state.isRenaming) {
                      state.isProcessing = false;
@@ -116,9 +115,7 @@ export const appSlice = createSlice({
                 state.noteId = null;
                 state.currentBranch = null;
                 state.availableBranches = [];
-                if (state.panel?.type !== 'changelog') {
-                    state.panel = null;
-                }
+                state.panel = null;
             } else {
                 if (state.status === AppStatus.READY && !isContextChange && !state.isProcessing) {
                     if (state.noteId === noteId && action.payload.source !== 'manifest') {
@@ -167,9 +164,7 @@ export const appSlice = createSlice({
             state.noteId = null;
             state.currentBranch = null;
             state.availableBranches = [];
-            if (state.panel?.type !== 'changelog') {
-                state.panel = null;
-            }
+            state.panel = null;
             if (!state.isRenaming) {
                 state.isProcessing = false;
             }
@@ -189,14 +184,6 @@ export const appSlice = createSlice({
         },
         openPanel(state, action: PayloadAction<NonNullable<PanelState>>) {
             const panelToOpen = action.payload;
-
-            if (panelToOpen.type === 'changelog') {
-                if (state.status === AppStatus.INITIALIZING || state.status === AppStatus.READY || state.status === AppStatus.PLACEHOLDER || state.status === AppStatus.LOADING) {
-                    state.panel = panelToOpen;
-                }
-                return;
-            }
-
             const isOverlayCandidate = panelToOpen.type === 'action' || panelToOpen.type === 'confirmation';
 
             if (state.panel?.type === 'description' && isOverlayCandidate) {
@@ -329,6 +316,8 @@ export const appSlice = createSlice({
 
         builder.addCase(saveNewVersion.fulfilled, (state, action) => {
             state.isProcessing = false;
+            // A save of a file that the view does not show must not change the view state.
+            if (!isShownInView(state.file?.path, action.meta.arg?.filePath)) return;
             if (action.payload && action.payload.newVersionEntry) {
                 if (action.payload.newNoteId && state.noteId !== action.payload.newNoteId) {
                     state.noteId = action.payload.newNoteId;
@@ -336,13 +325,16 @@ export const appSlice = createSlice({
                     state.status = AppStatus.READY;
                 }
                 const shouldPromptEdit = state.effectiveSettings.enableVersionNaming || state.effectiveSettings.enableVersionDescription;
-                state.namingVersionId = shouldPromptEdit ? action.payload.newVersionEntry.id : null;
+                const alreadyPrompted = action.meta.arg?.detailsPrompted === true;
+                state.namingVersionId = shouldPromptEdit && !alreadyPrompted ? action.payload.newVersionEntry.id : null;
                 state.isManualVersionEdit = false;
             }
         });
 
         builder.addCase(saveNewEdit.fulfilled, (state, action) => {
             state.isProcessing = false;
+            const savedPath = typeof action.meta.arg === 'object' ? action.meta.arg?.filePath : undefined;
+            if (!isShownInView(state.file?.path, savedPath)) return;
             if (action.payload) {
                 const { newEditEntry } = action.payload;
                 const shouldPromptEdit = state.effectiveSettings.enableVersionNaming || state.effectiveSettings.enableVersionDescription;
@@ -354,8 +346,7 @@ export const appSlice = createSlice({
         builder.addMatcher(
             (action): action is AnyAction => 
                 action.type.endsWith('/pending') && 
-                !action.type.startsWith('historyApi/') && 
-                !action.type.startsWith('changelogApi/'),
+                !action.type.startsWith('historyApi/'),
             (state) => {
                 state.isProcessing = true;
                 state.error = null;
@@ -365,8 +356,7 @@ export const appSlice = createSlice({
         builder.addMatcher(
             (action): action is AnyAction => 
                 action.type.endsWith('/rejected') && 
-                !action.type.startsWith('historyApi/') && 
-                !action.type.startsWith('changelogApi/'),
+                !action.type.startsWith('historyApi/'),
             (state, action: any) => {
                 if (action.payload === 'Context changed' || action.payload === 'Aborted') {
                     return;
@@ -393,8 +383,7 @@ export const appSlice = createSlice({
         builder.addMatcher(
             (action): action is AnyAction => 
                 action.type.endsWith('/fulfilled') && 
-                !action.type.startsWith('historyApi/') && 
-                !action.type.startsWith('changelogApi/'),
+                !action.type.startsWith('historyApi/'),
             (state) => {
                 state.isProcessing = false;
             }

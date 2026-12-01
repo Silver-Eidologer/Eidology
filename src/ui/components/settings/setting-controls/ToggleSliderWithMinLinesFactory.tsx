@@ -1,7 +1,5 @@
 import { memo, useCallback, type FC } from 'react';
-import { isEqual } from 'es-toolkit';
-import { useAppDispatch, useAppSelector } from '@/ui/hooks';
-import { thunks } from '@/state';
+import { useHistorySetting, useSettingsViewMode, useUpdateHistorySettings } from '@/ui/components/settings/SettingsScope';
 import type { HistorySettings, ViewMode } from '@/types';
 import { SettingComponent } from '@/ui/components';
 import { validateNumber } from '@/ui/components/settings/utils';
@@ -33,26 +31,23 @@ const resolveText = (text: TextResolver, mode: ViewMode) =>
  */
 export const createToggleSliderWithMinLinesSetting = (config: ToggleSliderWithMinLinesConfig): FC<{ disabled: boolean }> => {
     const Component = memo(({ disabled }: { disabled: boolean }) => {
-        const dispatch = useAppDispatch();
-        
-        const { enabled, value, viewMode } = useAppSelector(state => ({
-            enabled: !!state.app.effectiveSettings[config.toggleKey],
-            value: state.app.effectiveSettings[config.sliderKey] as number,
-            viewMode: state.app.viewMode,
-        }), isEqual);
+        const updateSettings = useUpdateHistorySettings();
+        const viewMode = useSettingsViewMode();
+        const enabled = !!useHistorySetting(config.toggleKey);
+        const value = useHistorySetting(config.sliderKey) as number;
         
         const handleToggle = useCallback((v: boolean) => {
-            dispatch(thunks.updateSettings({ [config.toggleKey]: v } as Partial<HistorySettings>));
-        }, [dispatch]);
+            updateSettings({ [config.toggleKey]: v } as Partial<HistorySettings>);
+        }, [updateSettings]);
         
         const handleSliderChange = useCallback((v: number) => {
             try {
                 const validatedValue = validateNumber(v, config.min, config.max);
-                dispatch(thunks.updateSettings({ [config.sliderKey]: validatedValue } as Partial<HistorySettings>));
+                updateSettings({ [config.sliderKey]: validatedValue } as Partial<HistorySettings>);
             } catch (error) {
                 console.error(`Invalid value:`, error);
             }
-        }, [dispatch]);
+        }, [updateSettings]);
 
         const resolvedToggleName = resolveText(config.toggleName, viewMode);
         const resolvedToggleDesc = resolveText(config.toggleDesc, viewMode);

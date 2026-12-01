@@ -7,6 +7,7 @@ import type VersionControlPlugin from "@/main";
 import { TaskPriority } from "@/types";
 import { executeWithRetry } from "@/utils/retry";
 import { StorageService } from "@/core/storage/storage-service";
+import { toExactArrayBuffer } from '@/utils/buffer';
 
 /**
  * Repository for managing the content of individual versions.
@@ -137,7 +138,7 @@ export class VersionContentRepository {
   private async _readBinaryInternal(noteId: string, versionId: string): Promise<ArrayBuffer | null> {
     const content = await this._readInternal(noteId, versionId);
     if (content === null) return null;
-    return new TextEncoder().encode(content).buffer;
+    return toExactArrayBuffer(new TextEncoder().encode(content));
   }
 
   private async _writeInternal(noteId: string, versionId: string, content: string): Promise<{ size: number }> {

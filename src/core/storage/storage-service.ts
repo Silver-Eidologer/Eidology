@@ -64,7 +64,7 @@ export class StorageService {
                                 }
                             }
                         } catch (checkError) {
-                            // If adapter check fails, we throw the original error below
+                            console.warn(`Eidology: Could not verify folder "${currentPath}" after a failed creation attempt.`, checkError);
                         }
 
                         // If we are here, it means createFolder failed, and we couldn't verify existence of a folder.

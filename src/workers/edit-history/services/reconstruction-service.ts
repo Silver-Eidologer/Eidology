@@ -40,7 +40,7 @@ export class ReconstructionService {
             throw new ValidationError(
                 'editMap must be a Map instance',
                 'editMap',
-                { type: (editMap as any)?.constructor?.name }
+                { type: (editMap as unknown as { constructor?: { name?: string } } | null)?.constructor?.name }
             );
         }
         
@@ -141,7 +141,7 @@ export class ReconstructionService {
             throw new ValidationError(
                 'editMap must be a Map instance',
                 'editMap',
-                { type: (editMap as any)?.constructor?.name }
+                { type: (editMap as unknown as { constructor?: { name?: string } } | null)?.constructor?.name }
             );
         }
 
@@ -499,8 +499,8 @@ export class ReconstructionService {
                         note: 'Reconstructed from base only - diffs may be missing'
                     });
                 }
-            } catch {
-                // Base reconstruction failed
+            } catch (error) {
+                console.warn('Eidology: Reconstruction from the base edit failed.', error);
             }
 
             return null;

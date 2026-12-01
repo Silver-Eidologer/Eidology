@@ -8,10 +8,6 @@ import { updateFrontmatter, getFrontmatterKey, DELETE } from "@/utils/frontmatte
 import { PluginEvents } from "@/core/plugin-events";
 
 export class NoteManager {
-    // A temporary exclusion list to prevent event handlers from processing files
-    // that are in the middle of a special creation process (e.g., deviations).
-    private pendingDeviations = new Set<string>();
-
     // A temporary exclusion list for files undergoing internal frontmatter updates.
     // This prevents infinite loops where the plugin's own writes trigger 'modify' events.
     private internalWriteIgnoreSet = new Set<string>();
@@ -42,11 +38,6 @@ export class NoteManager {
         const file = targetLeaf.view.file;
         if (!(file instanceof TFile)) {
             return { file: null, noteId: null, source: 'none' };
-        }
-
-        // Check pending deviation status to prevent race conditions during creation
-        if (this.isPendingDeviation(file.path)) {
-            return { file, noteId: null, source: 'none' };
         }
 
         if (file.extension === 'base') {
@@ -88,11 +79,6 @@ export class NoteManager {
 
     async getNoteId(file: TFile): Promise<string | null> {
         if (!file) return null;
-
-        // Check pending deviation status
-        if (this.isPendingDeviation(file.path)) {
-            return null;
-        }
 
         // 1. Priority: Check Central Manifest for existing ID associated with this path.
         // This includes consolidation logic to ensure only one ID exists per path.
@@ -242,7 +228,7 @@ export class NoteManager {
                 await this.writeNoteIdToFrontmatter(file, newId);
                 return newId;
             } catch (error) {
-                console.error(`VC: Failed to write new vc-id to frontmatter for "${file.path}".`, error);
+                console.error(`VC: Failed to write new eido-id to frontmatter for "${file.path}".`, error);
                 throw new Error(`Failed to initialize version history for "${file.basename}". Could not write to frontmatter.`);
             }
         }
@@ -271,8 +257,8 @@ export class NoteManager {
 
             return true;
         } catch (error) {
-            console.error(`VC: CRITICAL: Failed to write vc-id to frontmatter for '${file.path}'. Frontmatter might be invalid.`, error);
-            throw new Error(`Could not save vc-id to "${file.basename}". Check note's frontmatter.`);
+            console.error(`VC: CRITICAL: Failed to write eido-id to frontmatter for '${file.path}'. Frontmatter might be invalid.`, error);
+            throw new Error(`Could not save eido-id to "${file.basename}". Check note's frontmatter.`);
         }
     }
 
@@ -387,20 +373,6 @@ export class NoteManager {
 
     public invalidateCentralManifestCache(): void {
         this.manifestManager.invalidateCentralManifestCache();
-    }
-
-    // --- Deviation Exclusion List Methods ---
-
-    public addPendingDeviation(path: string): void {
-        this.pendingDeviations.add(path);
-    }
-
-    public removePendingDeviation(path: string): void {
-        this.pendingDeviations.delete(path);
-    }
-
-    public isPendingDeviation(path: string): boolean {
-        return this.pendingDeviations.has(path);
     }
 
     // --- Internal Write Exclusion Methods ---

@@ -53,7 +53,9 @@ export function useEntryActions(
         try {
             e.preventDefault();
             e.stopPropagation();
-        } catch { /* noop */ }
+        } catch {
+            // Event control is best-effort and must not block the handler.
+        }
 
         if (shouldIgnoreClickRef.current) {
             shouldIgnoreClickRef.current = false;
@@ -69,7 +71,9 @@ export function useEntryActions(
         try {
             e.preventDefault();
             e.stopPropagation();
-        } catch { /* noop */ }
+        } catch {
+            // Event control is best-effort and must not block the handler.
+        }
         dispatch(thunks.showVersionContextMenu(version));
     }, [dispatch, version]);
 
@@ -79,7 +83,9 @@ export function useEntryActions(
             try {
                 e.preventDefault();
                 e.stopPropagation();
-            } catch { /* noop */ }
+            } catch {
+                // Event control is best-effort and must not block the handler.
+            }
             dispatch(thunks.showVersionContextMenu(version));
         }
     }, [dispatch, version]);

@@ -52,7 +52,7 @@ export async function executeWithRetry<T>(
                         return undefined as unknown as T; // Operation effectively succeeded
                     }
                 } catch (validationError) {
-                    // Validation failed, proceed to retry logic
+                    console.warn('Eidology: The success-validation hook threw; continuing with the retry logic.', validationError);
                 }
             }
 

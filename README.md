@@ -1,241 +1,79 @@
-***
+# Eidology
 
-<div align="center">
+Per-note version control for [Obsidian](https://obsidian.md).
 
-![Banner](https://github.com/Lae-Aragi/Version-Control/blob/7fa9fdea45c5ab373cec5997aa990ef013070b75/assets/1000202057.jpg)
+Eidology is my continuation of [Version Control](https://github.com/Yuichi-Aragi/Version-Control) by Yuichi-Aragi (MIT), which its author archived in May 2026. The per-note model, the sidebar and the diff tooling come from that project. The storage, recovery and settings layers were developed here under their own plugin id, `eidology`. Data written by the original plugin is not read by Eidology. VC was largely adapted to my needs and views, and so it bears different names and IDs.
 
-</div>
+For a comprehensive list of its original features, visit [Version Control's own README](https://github.com/Yuichi-Aragi/Version-Control/blob/main/README.md).
 
-![GitHub Release](https://img.shields.io/github/v/release/Yuichi-Aragi/Version-Control) [![Obsidian Downloads](https://img.shields.io/badge/dynamic/json?logo=obsidian&color=%23483699&label=downloads&query=%24%5B%22version-control%22%5D.downloads&url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json)](https://obsidian.md/plugins?id=version-control) ![GitHub stars](https://img.shields.io/github/stars/Yuichi-Aragi/Version-Control) ![GitHub open issues](https://img.shields.io/github/issues/Yuichi-Aragi/Version-Control) ![GitHub closed issues](https://img.shields.io/github/issues-closed/Yuichi-Aragi/Version-Control) ![GitHub last commit](https://img.shields.io/github/last-commit/Yuichi-Aragi/Version-Control) 
-![Status](https://img.shields.io/badge/status-abandoned-red)
+# Main Changes and adaptions
 
-***
+## Deleted notes
 
-# Version Control for Obsidian
+Deleting a tracked note, or a folder containing tracked notes, does not erase its history. The history moves to `<database>/.trash/<noteId>/`, after the edit history has been written to `.vctrl` files so that it survives in the moved folder.
 
-**Not another Git wrapper. Not automatic backup. This is version control for your *thoughts*.**
+**Restore deleted note history** lists the entries and can restore one, delete one, or empty the trash. A restored note returns to its original path, or to `Name (restored).md` if that path is taken, with the content of the latest version on its current branch and its edit history read back from disk. Retention is set in General Settings and defaults to 30 days; 0 keeps entries until deleted by hand. Expired entries are purged when the plugin loads. Both Versions and Edits timeline are restored with their notes.
 
-If you're a writer, a perfectionist, or someone who iterates through multiple drafts before finding the right words—this plugin was made for you. It's for those moments when you want to save something meaningful, not because a timer went off, but because *you* decided this version is worth keeping.
+Explicit deletions of history (all versions, all edits, a branch) are permanent and do not use the trash.
 
----
+## Safeguards
 
-## 🎯 A Different Philosophy
+- **Conflicting archives.** If a branch folder holds more than one `.vctrl` file, the newest is loaded and the others are moved to `conflicts/` in that folder. Nothing is deleted and nothing is merged.
+- **Unreadable settings.** If `data.json` fails validation or cannot be read, it is copied to `data.json.corrupt.<timestamp>` before any default is written. The central manifest, which links notes to their history, is kept whenever it is valid on its own.
+- **Note ids.** The id lives in the note's frontmatter under `eido-id` (configurable). The plugin edits only that key and leaves the rest of the YAML as it was (and it creates the YAML if it doesn't exist). A central manifest in `data.json` follows renames and moves.
+- **Exclusion patterns.** Each history has a list of regular expressions, one per line, that keeps matching notes from being registered automatically. The settings form accepts a line exactly when the path filter can use it, names the line and reason otherwise, and applies the list with a Save button. See [`docs/PATH_FILTERS.md`](docs/PATH_FILTERS.md).
 
-**Git is amazing, but it wasn't designed for writers.** Git treats your entire vault as a single branch, but when you're writing, you don't want to version a folder—you want to version *a note*. A single piece of writing. A specific idea.
+## Interface
 
-**This plugin flips that model:**
-- **Git versions folders** → **This plugin versions individual files**
-- **Git treats a vault as a branch** → **This plugin treats each note as its own repository**
-- **Git makes you leave the file to branch** → **This plugin lets you branch *within* the note**
+Settings were adapted to a single page with three categories: General Settings, Version Settings and Edit Settings. The sidebar can override them for one note or branch.
 
-Think of it this way: you're writing a note about a complex idea. You want to explore two different angles—maybe a technical explanation vs. a philosophical one. With Git, you'd need to create separate files or switch branches. With this plugin, you **branch your thoughts right there in the same note**, each with its own independent history.
+When naming or description is enabled for versions, saving a version opens a dialog for those fields, with the sidebar open or closed. Automatic saves never open it - Versions are automatically created once per newly opened note per default. Auto saving of Versions can be enabled. Auto saving of Edits is enabled by default.
 
----
+## Command Pallette
 
-## 💡 The Core Philosophy: Conscious Milestones
+| Command | Action |
+|---|---|
+| Open view | Opens the history view (ribbon icon "Open Eidology") |
+| Save a new version of the current note | Saves a version |
+| Save a new edit of the current note | Saves an edit |
+| Restore deleted note history | Opens the trash dialog |
+| Clean up orphaned version data | Removes history that no longer belongs to a tracked note; the trash is skipped |
 
-At its heart, this plugin is about **intentionality**—saving versions when **you** decide they're worth saving. When you've reached a milestone. When you've captured something meaningful that you might want to return to later.
+Supported notes are `.md` and `.base` files.
 
-- **For perfectionists:** Save each iteration as you refine your ideas, without cluttering your vault with "Copy of..." files.
-- **For writers:** Mark meaningful drafts ("First complete thought," "After research," "Final before rewrite") instead of generic timestamps.
-- **For thinkers:** Branch your ideas to explore different directions, then merge back what works.
+## Storage
 
-This **intentional** approach to version control is the core philosophy of this plugin—it's designed for people who want to be in control of their creative evolution.
+```text
+<database>/                      default: .eidologiesdb
+├── <noteId>/
+│   ├── manifest.json
+│   ├── versions/
+│   └── branches/<encoded branch name>/<timestamp>_<id>.vctrl
+└── .trash/<noteId>/             same layout, plus trash.json
+```
 
-**But we also have your back.** Alongside intentional Version History, this plugin offers an optional **Edit History** feature—automatic, passive snapshots that work in the background as a safety net. You get the best of both worlds: conscious milestones when you want them, and invisible protection when you need it.
+A `.vctrl` file is a ZIP archive of one branch's edit-history rows. Timeline data is kept in IndexedDB. Layout, limits and the exact behaviour of each safeguard are in [`docs/STORAGE.md`](docs/STORAGE.md).
 
----
+## Installation
 
-## 🤝 Works *With* Git, Not Against It
+The plugin is not published Obsidian Community. I build it and copy the files by hand, but a release is available in this repo, which needs to be installed by hand.
 
-Because this plugin operates at the **file level** (not the vault level), it plays perfectly alongside Git:
+Copy `main.js` and `styles.css` from `assets/`, and `manifest.json` from the repository root, into `<vault>/.obsidian/plugins/eidology/`, then enable the plugin under Settings, Community plugins.
 
-- **Use Git** to manage your vault structure, sync across devices, and track large-scale changes
-- **Use this plugin** to manage the fine-grained evolution of individual notes, with meaningful milestones and experimental branches
+The minimum Obsidian version is 1.10.0. The plugin is declared desktop-only (Windows); mobile behaviour is untested.
 
-No conflicts. No competition. Two complementary tools for different scales of version control.
+## Tests
 
----
+`pnpm test` runs a Vitest suite in Node, without network access. It covers pure logic and services over an in-memory file system. It does not run Obsidian, the interface, the real edit-history worker or the vault adapter. Boundaries are listed in [`docs/TESTING.md`](docs/TESTING.md); the history of changes is in [`CHANGELOG.md`](CHANGELOG.md).
 
-## 📝 What This Plugin Supports
+## Limits
 
-As of now, this plugin provides version control for:
+- There is no branch merge.
+- A note deleted while the plugin is disabled is not trashed, and a note sent to the operating system's trash cannot be recovered through Eidology.
+- Exclusion patterns are not guarded against catastrophic backtracking at run time. A pattern with nested quantifiers, such as `^(a+)+$`, is accepted and can freeze Obsidian while paths are checked.
+- Folders written under earlier branch-name encodings, and data written by the original plugin (`vc-id`, `.versiondb`), are not read.
+- Local history is not a backup. Keep copies of the vault and of the database folder.
 
-- ✅ **Markdown files (`.md`)** – Your notes, your writing, your ideas
-- ✅ **Obsidian Bases (`.base`)** – Fully supported!
+## License
 
----
-
-## 🚀 Key Features That Transform Your Workflow
-
-### 💾 **Save Intentional Snapshots**
-Create meaningful version milestones with custom names and descriptions. Save "First complete thought," "After research," "Final before rewrite" – exactly when YOU decide it's worth preserving.
-
-### 🔍 **Advanced Comparison (Diff) Engine**
-See exactly what changed between any two versions with multiple comparison modes.
-- **Side-by-Side View**: Compare versions left and right (like standard developer tools).
-- **Unified View**: See changes inline for a streamlined reading experience.
-- **Granular Diffs**: Choose between Line, Word, Character, or Smart Diff to catch even the smallest modifications.
-- **Panel or Window View**: Choose how you want to review changes.
-
-### 🌿 **Branch Within Same Note**
-Need to try a different direction within the *same file*? You can create multiple branches to work on parallel ideas. 
-
-Crucially, **every branch is a fully isolated environment**. When you switch branches, you aren't just changing the text; you are switching contexts. Each branch maintains its own independent:
-- **Timeline**: An isolated chronological view for both history types within that branch.
-- **Settings**: Unique configurations (retention, auto-save rules) specific to that branch.
-- **Edit History**: Automatic background snapshots unique to that branch.
-- **Version History**: Intentional milestones saved only within that branch.
-
-### 🕰️ **Timeline & Search**
-Don't remember in which version you made a specific change?
-- **Global Search**: Search through the *content* of your history. The timeline lets you search diffs between all versions and edits to find that one paragraph you deleted three days ago.
-- **Visual Timeline**: See your note's evolution as a chronological list with expandable details.
-
-### 📊 **Deep Statistics**
-Get granular insights into your writing progress.
-- Track lines, words, and characters for every version and edit.
-- **Stats**: View counts with or without Markdown syntax included.
-- **Dashboard Heatmap**: Visualize your productivity with a contribution graph based on the number of versions/edits saved over time.
-
-### ⚙️ **Customizability**
-We give you more flexibility that we think you'll likely need, because your workflow is unique.
-- **Global Settings**: Apply rules to all tracked notes.
-- **Per-Branch Overrides**: Set specific settings, retention policies, or auto-save rules for individual branches or histories.
-- **Auto-Registration**: Automatically start tracking any note based on criteria.
-- **Auto-Save Triggers**: Configure saves based on a timer, number of lines changed, or file modification events.
-
-### 📦 **Efficient Storage & Compression**
-Want to keep your history forever without bloating your hard drive?
-- **Compression**: Enable optional GZIP compression. Versions are compressed before saving to disk. (They remain accessible—just change the extension to `.gz` and open the archive).
-- **Sync-Friendly**: Edit history is stored as compressed diffs in `.vctrl` files, making them efficient to sync across devices.
-
-### 📢 **Automatic Changelog**
-Stay in the loop without checking the repo. The plugin features an automatic changelog view that appears on new updates, detailing exactly what has improved.
-
----
-
-## The Interface
-
-The plugin is designed to be intuitive and fit seamlessly with your Obsidian theme, whether you prefer light or dark mode.
-
-<table>
-  <tr>
-    <td align="center"><strong>Card View (Light)</strong></td>
-    <td align="center"><strong>Card View (Dark)</strong></td>
-  </tr>
-  <tr>
-    <td><img src="https://github.com/Yuichi-Aragi/Version-Control/blob/241b206566ab43253b7e45b0ad7d31cc52c399af/assets/20251111_001800.jpg" alt="Card View in Light Mode"></td>
-    <td><img src="https://github.com/Yuichi-Aragi/Version-Control/blob/241b206566ab43253b7e45b0ad7d31cc52c399af/assets/20251111_001358.jpg" alt="Card View in Dark Mode"></td>
-  </tr>
-  <tr>
-    <td align="center"><strong>List View (Light)</strong></td>
-    <td align="center"><strong>List View (Dark)</strong></td>
-  </tr>
-  <tr>
-    <td><img src="https://github.com/Yuichi-Aragi/Version-Control/blob/241b206566ab43253b7e45b0ad7d31cc52c399af/assets/20251111_001725.jpg" alt="List View in Light Mode"></td>
-    <td><img src="https://github.com/Yuichi-Aragi/Version-Control/blob/241b206566ab43253b7e45b0ad7d31cc52c399af/assets/20251111_001603.jpg" alt="List View in Dark Mode"></td>
-  </tr>
-</table>
-
----
-
-## How is this different from Obsidian's File Recovery?
-
-**Obsidian File Recovery:** A basic, passive safety net for "oops" moments.
-
-**Version Control (This Plugin):** A comprehensive toolkit—intentional milestones for your creative workflow *plus* automatic edit tracking for peace of mind.
-
-Here's the key differences:
-
-| Aspect | File Recovery | This Plugin |
-|--------|---------------|-------------|
-| **Control** | Automatic snapshots only | Manual, intentional milestones + automatic protection |
-| **Naming** | No custom names | Meaningful names like "Brainstorming complete" |
-| **Search** | None | **Search text within diffs across history** |
-| **Storage** | Hidden internal DB | Accessible files (MD or compressed) |
-| **Features** | Basic restore | Branching, Side-by-Side Diff, Timeline, Heatmap |
-| **Visibility** | On-demand | Integrated into your daily workflow |
-
----
-
-## Two Types of History
-
-This plugin offers two complementary approaches. Both are **opt-in**—you are in control.
-
-### 🎯 **Version History** (Intentional Snapshots)
-- **When**: Only when you explicitly choose to save (or via specific auto-save rules).
-- **Purpose**: Creative milestones and meaningful drafts.
-- **Storage**: `.versiondb` folder (in your vault).
-- **Format**: Full Markdown copies (optionally compressed).
-- **Best for**: Perfectionists and conscious creators.
-
-### ⏱️ **Edit History** (Automatic Snapshots)
-- **When**: Based on your settings (timer, lines changed, modification).
-- **Purpose**: Safety net and session recovery.
-- **Storage**: `.vctrl` files (in your vault).
-- **Format**: **Compressed diffs**. This is highly space-efficient and designed to be sync-friendly.
-- **Best for**: "Oops" moments and seeing how you evolved.
-
----
-
-## Quick Start Guide
-
-For immediate use:
-
-1.  **Save your first version**: Click the `+` button in the bottom-right corner.
-2.  **Switch between histories**: Click the menu button (☰) → "Edit/Version history".
-3.  **Access settings**: Click the gear icon in the top-right corner.
-4.  **View timeline**: Click the menu button (☰) → "Timeline".
-5.  **Create branches**: Click the menu button (☰) → "Branches".
-
----
-
-## Platform Support
-
-* ✅ **Mobile** (iOS & Android)
-* ✅ **Desktop** (Windows, macOS, Linux)
-
----
-
-## ⚖️ Open Source & Licensing
-
-We believe in the freedom of software. This plugin's source code is available under the **MIT License**. 
-
-If you find that our vision doesn't perfectly align with yours, or if you want to make drastic changes to the core functionality, you are encouraged to **fork the repository**. Under the MIT license, you are free to modify, redistribute, and build upon this work—you don't even have to give credit to us. We want this tool to be a foundation for better versioning, however that looks for you.
-
----
-
-## 🛠️ Maintenance and Contribution 
-
-This project is a passion project maintained by **Yuichi Aragi** and **Lae Aragi**. To keep our relationship with this community healthy and transparent, we want to be clear about how we view this work:
-
-*   **Why we are here:** I built this because I wanted it to exist, and I manage it because I want to. I am here because I want to be, not because I have to be.
-*   **The "Ride":** Software is ephemeral. Don't build your life around this plugin; rather than striving for obsessive future-proofing, enjoy the ride while it lasts.
-*   **Status Updates:** If I decide to abandon this project someday, you will know it immediately by looking at the **status badge** at the top of this README.
-*   **What "Abandoned" means:** Flipping the badge to "abandoned" isn't necessarily a sign of "I will never manage this plugin again." It simply means that, for the time being, you shouldn't expect support or updates. However, don't get your hopes high for a return.
-*   **Contributions:** We are **not** accepting code contributions or Pull Requests. We want to maintain a specific vision and code standard.
-*   **Feedback:** If you have Feature Requests, Issues, or Suggestions, please **tell us**. Open an issue on GitHub, and if it aligns with our vision, we will handle the implementation.
-
----
-
-## Download
-
-To jump straight to the Version Control plugin in Obsidian, try this:
-
-* **​Click the URI:** Copy and paste or click this [link](obsidian://show-plugin?id=version-control), which should launch the app: obsidian://show-plugin?id=version-control
-* **Alternatively (Search):** If the link doesn't work, go to your Obsidian Settings and search for 'Version-Control' in the Community Plugins list.
-
----
-
-## Final Thoughts
-
-This plugin was born from my own workflow frustrations. As someone who constantly modifies and perfects the same note, creating many variations until I'm satisfied, I needed a solution that gave me control. Not vault-wide version tracking. Not hidden modals. Just simple, intentional milestones for my ideas—with the option for automatic protection when I want it.
-
-If that resonates with you—if you're someone who wants to consciously manage how your thoughts evolve, while also having a safety net for those inevitable "oops" moments—then this plugin might be exactly what you need.
-
-***
-
-*Made with ❤️ for writers, perfectionists, and conscious creators.*
-
-***
+MIT. Copyright (c) 2025 Yuichi and (c) 2026 Silver-Eidologer. See [`LICENSE`](LICENSE).

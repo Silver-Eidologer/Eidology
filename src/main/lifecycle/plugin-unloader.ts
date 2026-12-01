@@ -1,6 +1,5 @@
 import type VersionControlPlugin from '@/main/VersionControlPlugin';
 import { historyApi } from '@/state/apis/history.api';
-import { changelogApi } from '@/state/apis/changelog.api';
 import { ServiceRegistry } from '@/services-registry';
 
 /**
@@ -20,7 +19,6 @@ export class PluginUnloader {
             // 1. Cancel any pending debounced operations to prevent them from firing during or after unload.
             try {
                 this.plugin.cancelDebouncedOperations();
-                this.plugin.queuedChangelogRequest = null;
             } catch (e) {
                 console.warn("Version Control: Error cancelling debouncers", e);
             }
@@ -72,7 +70,6 @@ export class PluginUnloader {
             // This ensures that if the plugin is reloaded, we don't have stale cache entries.
             if (this.plugin.store) {
                 this.plugin.store.dispatch(historyApi.util.resetApiState());
-                this.plugin.store.dispatch(changelogApi.util.resetApiState());
                 // Explicitly nullify store reference on plugin to aid GC
                 this.plugin.store = null as any;
             }
