@@ -1,3 +1,16 @@
+## 2.1.0 - Eidology
+
+### Changed
+- The preview of an edit (eye button or click on the entry) shows what changed since the previous edit of the branch: changed paragraphs once, removed and added words inline, one paragraph of context. A button shows the full text, and search works on the full text. The first edit, which has no previous one, opens on the full text. The preview of versions is unchanged.
+- Notice on automatic registration: "<note> is now within Eidology database."
+- `package.json` and `versions.json` are aligned with the released version numbers.
+
+### Fixed
+- In word, character and smart diffs, an empty line inside a changed block shifted the highlights to the wrong lines.
+
+### Not verified
+- The new preview has been type-checked, built and its line building tested, but not run inside Obsidian.
+
 ## 1.0.0 - Eidology
 
 Fork of Version Control 1.9.44 (Yuichi-Aragi, MIT) under the identity Eidology. Legacy data compatibility is intentionally not provided.

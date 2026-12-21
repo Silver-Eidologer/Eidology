@@ -53,10 +53,9 @@ export const splitPartsToLines = memoize(
                 }
                 
                 if (i < values.length - 1) {
-                    if (currentLineSegments.length > 0) {
-                        lines.push(currentLineSegments);
-                        currentLineSegments = [];
-                    }
+                    // Empty lines are kept, so that index i stays aligned with the lines of the block.
+                    lines.push(currentLineSegments);
+                    currentLineSegments = [];
                 }
             }
         }
@@ -181,7 +180,7 @@ export const processLineChanges = memoize(
             partLines.forEach((line, i) => {
                 if (i === lastIndex && line === '' && partLines.length > 1) return;
 
-                const segments = segmentLines && segmentLines[i] ? segmentLines[i] : undefined;
+                const segments = segmentLines?.[i]?.length ? segmentLines[i] : undefined;
                 
                 let isModified = false;
                 if (Array.isArray(segments)) {

@@ -618,3 +618,23 @@
     border: none;
     margin: 0;
 }
+
+/* --- Changes of an edit --- */
+.v-edit-changes {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.v-edit-changes p {
+    margin: 0 0 var(--size-4-2);
+}
+
+.v-edit-changes ins {
+    text-decoration: none;
+}
+
+.v-edit-changes-context,
+.v-edit-changes-gap {
+    color: var(--text-muted);
+}

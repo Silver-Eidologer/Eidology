@@ -103,7 +103,7 @@ export const autoRegisterNote = createAsyncThunk<
                     await dispatch(saveNewEdit({ isAuto: true, allowInit: true }));
                 }
 
-                uiService.showNotice(`"${file.basename}" is now under version control.`);
+                uiService.showNotice(`"${file.basename}" is now within Eidology database.`);
                 // Invalidate tags to force reload of history and branches
                 dispatch(historyApi.util.invalidateTags([
                     { type: 'VersionHistory', id: result.newNoteId },

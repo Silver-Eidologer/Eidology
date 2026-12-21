@@ -12,7 +12,8 @@ import { escapeRegExp } from '@/ui/utils/strings';
 import { usePanelClose } from '@/ui/hooks';
 import { usePanelSearch } from '@/ui/hooks';
 import { useObsidianComponent } from '@/ui/hooks';
-import { useGetVersionContentQuery } from '@/state/apis/history.api';
+import { useGetVersionContentQuery, useGetEditHistoryQuery } from '@/state/apis/history.api';
+import { EditChanges } from './EditChanges';
 
 interface PreviewPanelProps {
     panelState: PreviewPanelState;
@@ -42,6 +43,17 @@ export const PreviewPanel: FC<PreviewPanelProps> = ({ panelState }) => {
 
     // Initialize search hook
     const search = usePanelSearch();
+
+    // An edit opens on what changed since the previous edit of the branch. Versions open on the full text.
+    const isEdit = viewMode === 'edits';
+    const [showFullText, setShowFullText] = useState(false);
+    const { data: edits, isLoading: isLoadingEdits } = useGetEditHistoryQuery(noteId!, { skip: !noteId || !isEdit });
+    const previousEdit = useMemo(() => edits
+        ?.filter(edit => edit.versionNumber < version.versionNumber)
+        .sort((a, b) => b.versionNumber - a.versionNumber)[0], [edits, version.versionNumber]);
+    // Searching works on the full text, as before.
+    const showChanges = isEdit && !!previousEdit && !showFullText && !search.isSearchActive;
+    useEffect(() => { setShowFullText(false); }, [version.id]);
 
     // Calculate matches based on hook state
     const matches = useMemo(() => {
@@ -84,7 +96,7 @@ export const PreviewPanel: FC<PreviewPanelProps> = ({ panelState }) => {
         }
     }, [search.activeMatchIndex, matches]);
 
-    const shouldRenderMarkdown = notePath.endsWith('.md') && (settings.renderMarkdownInPreview || localRenderMarkdown) && !search.isSearchActive;
+    const shouldRenderMarkdown = !showChanges && notePath.endsWith('.md') && (settings.renderMarkdownInPreview || localRenderMarkdown) && !search.isSearchActive;
     const panelClose = usePanelClose();
     const handleClose = useCallback((e: React.MouseEvent) => { e.stopPropagation(); panelClose(); }, [panelClose]);
     const toggleRenderMode = useCallback((e: React.MouseEvent) => { e.stopPropagation(); setLocalRenderMarkdown(v => !v); }, []);
@@ -113,13 +125,22 @@ export const PreviewPanel: FC<PreviewPanelProps> = ({ panelState }) => {
                     <div className={clsx("v-panel-header", { 'is-searching': search.isSearchActive })}>
                         <div className="v-panel-header-content">
                             <h3 title={`Timestamp: ${moment(version.timestamp).format("LLLL")} | Size: ${version.size} bytes`}>
-                                {versionLabel}
+                                {showChanges ? `${versionLabel}: changes since E${previousEdit.versionNumber}` : versionLabel}
                             </h3>
                             <div className="v-panel-header-actions">
+                                {isEdit && previousEdit && !search.isSearchActive && (
+                                    <button
+                                        className="clickable-icon"
+                                        aria-label={showFullText ? 'Show changes only' : 'Show full text'}
+                                        onClick={(e) => { e.stopPropagation(); setShowFullText(v => !v); }}
+                                    >
+                                        <Icon name={showFullText ? 'diff' : 'file-text'} />
+                                    </button>
+                                )}
                                 <button className="clickable-icon" aria-label="Search content" onClick={search.handleToggleSearch} disabled={!content}>
                                     <Icon name="search" />
                                 </button>
-                                {notePath.endsWith('.md') && !settings.renderMarkdownInPreview && (
+                                {!showChanges && notePath.endsWith('.md') && !settings.renderMarkdownInPreview && (
                                     <button className="v-action-btn v-preview-toggle-btn" aria-label="Toggle markdown rendering" onClick={toggleRenderMode} disabled={!content}>
                                         <Icon name={localRenderMarkdown ? "code" : "book-open"} />
                                     </button>
@@ -170,14 +191,17 @@ export const PreviewPanel: FC<PreviewPanelProps> = ({ panelState }) => {
                             </div>
                         </div>
                     </div>
-                    <div className={clsx("v-version-content-preview", { 'is-plaintext': !shouldRenderMarkdown })}>
-                        {isLoading && (
+                    <div className={clsx("v-version-content-preview", { 'is-plaintext': !shouldRenderMarkdown && !showChanges })}>
+                        {showChanges && noteId && (
+                            <EditChanges noteId={noteId} previous={previousEdit} current={version} />
+                        )}
+                        {!showChanges && (isLoading || isLoadingEdits) && (
                             <div className="is-loading"><div className="loading-spinner" /><p>Loading content...</p></div>
                         )}
-                        {isError && (
+                        {!showChanges && isError && (
                             <div className="v-error-message">Failed to load content.</div>
                         )}
-                        {!isLoading && !isError && content && (
+                        {!showChanges && !isLoading && !isLoadingEdits && !isError && content && (
                             shouldRenderMarkdown ? (
                                 <div ref={markdownRef} />
                             ) : (
